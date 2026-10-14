@@ -1,0 +1,20 @@
+{
+  "catalog_version": "demo-0.0.1",
+  "dataset_version": "dev-0.0.1",
+  "annotation_status": "draft_unreviewed",
+  "split": "development",
+  "case_count": 36,
+  "query_family_count": 29,
+  "sha256": {
+    "data/demo/catalog.json": "633f8b457eb26d78cc04cfddece9aa0dce8eab4f452d0aee7fc3224f79e88650",
+    "research/datasets/development.json": "3c5f6be0ce7698c6a9d24a23a42ed7c1ecf6186dc730c712bb4ec084fa6e1283"
+  },
+  "conditions": [
+    "A_keyword_live",
+    "B_vector_raw_live",
+    "C_vector_normalized_live",
+    "D_vector_normalized_offline_stale_reads"
+  ],
+  "experiments_run": false,
+  "results": null
+}

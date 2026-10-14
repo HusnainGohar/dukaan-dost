@@ -1,0 +1,3 @@
+reference,title,url,review_status,dataset_license,task,method,metrics,limitations
+Lewis2020,"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",https://arxiv.org/abs/2005.11401,not_reviewed,not_checked,not_extracted,not_extracted,not_extracted,not_extracted
+Butt2025,"Roman Urdu as a Low Resource Language: Building the First IR Dataset and Baseline",https://aclanthology.org/2025.lowresnlp-1.9/,not_reviewed,not_checked,not_extracted,not_extracted,not_extracted,not_extracted

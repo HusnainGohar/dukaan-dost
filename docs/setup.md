@@ -1,0 +1,143 @@
+# Setup and verification
+
+Commands below use Windows PowerShell from the repository root. Do not activate
+the virtual environment or change PowerShell's execution policy; call its Python
+and the Windows `npm.cmd` entry point directly.
+
+## Requirements and dependencies
+
+- Python 3.13 (the package uses Python 3.13 type parameters).
+- Node 22.12+ (tested with Node 22.15.0), npm, and Git.
+- Preferred deployment: Docker Desktop with Linux containers and Compose.
+- No paid model or WhatsApp credential is needed for the foundation.
+
+Runtime and developer transitive dependencies are pinned in
+`services/api/requirements.lock` and `requirements-dev.lock`; the project package
+is installed separately without resolving its dependencies again. Frontend exact
+versions and transitive resolution are in `apps/web/package-lock.json`.
+The current Starlette test client uses `httpx2` rather than deprecated `httpx`.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r services\api\requirements-dev.lock
+.\.venv\Scripts\python -m pip install --no-deps -e .\services\api
+Set-Location apps\web
+npm.cmd ci
+Set-Location ..\..
+```
+
+## Option A: PostgreSQL/pgvector + API + n8n (integration target)
+
+Generate a root `.env` once. The helper refuses to overwrite it and never prints
+generated keys. It creates separate random development admin and n8n encryption
+keys; provider fields remain empty.
+
+```powershell
+python infra\configure_local.py
+docker compose --env-file .env -f infra\compose.yaml config --quiet
+docker compose --env-file .env -f infra\compose.yaml up --build -d
+docker compose --env-file .env -f infra\compose.yaml ps
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+Readiness must show `dialect: postgresql` and `vector_extension: ready`.
+The migration job enables pgvector; the seed job inserts missing demo records.
+Fresh named volumes preserve catalog edits and n8n settings across restarts.
+The application and n8n use separate data stores. PostgreSQL is on 5432, API on
+8000 and n8n on 5678, all bound to localhost. The dashboard is started separately:
+
+```powershell
+Set-Location apps\web
+npm.cmd run dev
+```
+
+Open http://127.0.0.1:5173. Read `DEV_ADMIN_TOKEN` from your local ignored `.env`
+and enter it into the dashboard. Do not share this file or paste provider secrets
+in chat. The dashboard holds the token only in memory.
+
+Open http://127.0.0.1:5678 and create the local n8n owner account. Import the
+[readiness workflow](../workflows/n8n/README.md) manually. The workflow is not
+automatically imported, published, or a WhatsApp bot.
+
+Stop using `docker compose --env-file .env -f infra\compose.yaml down`.
+This preserves named volumes. There is deliberately no automatic data reset.
+Do not remove volumes containing needed records. Changing the PostgreSQL
+password in `.env` does not rotate the password in an existing database volume.
+URL-reserved characters in a custom database password must be percent-encoded in
+the SQLAlchemy URL; use URL-safe local values or adjust Compose accordingly.
+
+## Option B: local SQLite fallback (no Docker)
+
+This supports catalog development only. It does not test PostgreSQL, pgvector,
+n8n or WhatsApp. Do not label it as an integrated deployment.
+
+```powershell
+python infra\configure_local.py --sqlite
+.\.venv\Scripts\alembic -c services\api\alembic.ini upgrade head
+.\.venv\Scripts\dukaan-seed --data-dir data\demo
+.\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+In another terminal run the dashboard commands above. Always start the local API
+from the repository root so `.env` and the relative SQLite path resolve together.
+If `.env` already exists, configure `DATABASE_URL=sqlite:///./dukaan.db` there
+rather than rerunning the generator. Health reports `vector_extension:
+not_applicable`, never a fake pgvector success.
+
+## Sample catalog and access
+
+`demo-clothing` has 18 products, including one archived product. The second
+`isolation-store` has one intentionally separate test product. Fixtures are
+synthetic and prices are integer minor units: `249950` = PKR 2,499.50.
+The seed command is idempotent and preserves edits; it is not a reset command.
+For a separate read of the test store, run a separate private API configuration
+with `DEV_STORE_ID=isolation-store`. Never take store identity from input text.
+
+`DEV_ADMIN_ENABLED` defaults to false without configuration. Enabling it requires
+a token of at least 32 characters and `APP_ENV=development` or `test`.
+Production mode refuses demo administration. Bind development services to loopback;
+do not expose the Vite server, API admin routes, database or n8n editor to the Internet.
+
+## Automated checks
+
+```powershell
+.\.venv\Scripts\python -m pytest services\api\tests -q
+.\.venv\Scripts\ruff check --config services\api\pyproject.toml services\api apps\web\tests\serve_api.py infra\configure_local.py research\validate.py
+.\.venv\Scripts\ruff format --check --config services\api\pyproject.toml services\api apps\web\tests\serve_api.py infra\configure_local.py research\validate.py
+python research\validate.py
+Set-Location apps\web
+npm.cmd run build
+npm.cmd run test:e2e
+```
+
+Browser tests start their own API, fresh migrated/seeded SQLite database, and Vite
+server. Stop your local services on 8000/5173 first; tests intentionally refuse
+to reuse an existing service. If Chromium is missing, run
+`npx.cmd playwright install chromium` and retry. Ignored browser fixture databases
+and failure artifacts live under `apps/web/test-results`.
+
+The same API suite can target a **disposable PostgreSQL database** ending in
+`_test`, with pgvector available. Create that separate database explicitly first:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://dukaan:local-demo-only@localhost:5432/dukaan_test"
+.\.venv\Scripts\python -m pytest services\api\tests -q
+Remove-Item Env:\TEST_DATABASE_URL
+```
+
+Each test creates and drops only its uniquely named schema in that disposable
+database. Never point it at a live database. PostgreSQL verification remains
+unverified until this suite is actually run against PostgreSQL.
+
+## Troubleshooting and release gates
+
+- `/health` 503: check migration job, database connectivity and extension;
+  do not create tables automatically at API startup.
+- `SELLER_AUTH_NOT_CONFIGURED`: explicitly enable private development access.
+- `UNAUTHORIZED`: use the correct local token; inspect no secret in server logs.
+- `CONSTRAINT_CONFLICT`: duplicate SKU or database invariant; a failed product
+  creation rolls back all its variants.
+- API error envelopes contain `status`, `data`, `error_code`, `request_id`.
+  Use request IDs to investigate; inputs and database parameter values are not echoed.
+- Keep local checks, PostgreSQL checks, workflow execution and real phone tests
+  separate in [progress](progress.md). Approval does not waive failed acceptance gates.

@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from dukaan_api.db import Base
+
+
+class Store(Base):
+    __tablename__ = "stores"
+    __table_args__ = (CheckConstraint("currency = 'PKR'", name="ck_store_currency"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    currency: Mapped[str] = mapped_column(String(3), default="PKR")
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (UniqueConstraint("store_id", "id", name="uq_product_store_id"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(60))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    variants: Mapped[list[Variant]] = relationship(
+        back_populates="product", order_by="Variant.sku", lazy="selectin"
+    )
+
+
+class Variant(Base):
+    __tablename__ = "variants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "product_id"],
+            ["products.store_id", "products.id"],
+            name="fk_variant_store_product",
+        ),
+        UniqueConstraint("store_id", "sku", name="uq_variant_store_sku"),
+        CheckConstraint("unit_price_minor >= 0", name="ck_variant_price"),
+        CheckConstraint("stock >= 0", name="ck_variant_stock"),
+        CheckConstraint("length(sku) > 0", name="ck_variant_sku"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(64), index=True)
+    product_id: Mapped[str] = mapped_column(String(64), index=True)
+    sku: Mapped[str] = mapped_column(String(64))
+    size: Mapped[str] = mapped_column(String(20))
+    color: Mapped[str] = mapped_column(String(40))
+    unit_price_minor: Mapped[int] = mapped_column(Integer)
+    stock: Mapped[int] = mapped_column(Integer)
+    product: Mapped[Product] = relationship(back_populates="variants")
+
+
+class Policy(Base):
+    __tablename__ = "policies"
+    __table_args__ = (
+        UniqueConstraint("store_id", "topic", name="uq_policy_store_topic"),
+        CheckConstraint("version >= 1", name="ck_policy_version"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
+    topic: Mapped[str] = mapped_column(String(60))
+    content: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+    __table_args__ = (
+        UniqueConstraint("store_id", "id", name="uq_customer_store_id"),
+        UniqueConstraint("store_id", "channel", "channel_identity", name="uq_customer_identity"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(20))
+    channel_identity: Mapped[str] = mapped_column(String(160))
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "customer_id"],
+            ["customers.store_id", "customers.id"],
+            name="fk_conversation_store_customer",
+        ),
+        UniqueConstraint("store_id", "id", name="uq_conversation_store_id"),
+        CheckConstraint("mode IN ('bot', 'human')", name="ck_conversation_mode"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(64), index=True)
+    customer_id: Mapped[str] = mapped_column(String(64))
+    channel: Mapped[str] = mapped_column(String(20))
+    mode: Mapped[str] = mapped_column(String(20), default="bot")
+    state: Mapped[str] = mapped_column(String(40), default="browsing")
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "conversation_id"],
+            ["conversations.store_id", "conversations.id"],
+            name="fk_message_store_conversation",
+        ),
+        UniqueConstraint("store_id", "channel", "provider_message_id", name="uq_provider_message"),
+        CheckConstraint("direction IN ('inbound', 'outbound')", name="ck_message_direction"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(64), index=True)
+    conversation_id: Mapped[str] = mapped_column(String(64), index=True)
+    channel: Mapped[str] = mapped_column(String(20))
+    provider_message_id: Mapped[str | None] = mapped_column(String(255))
+    direction: Mapped[str] = mapped_column(String(20))
+    message_type: Mapped[str] = mapped_column(String(20), default="text")
+    text: Mapped[str] = mapped_column(Text)
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

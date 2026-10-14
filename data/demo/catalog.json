@@ -1,0 +1,46 @@
+{
+  "version": "demo-0.0.1",
+  "origin": "Fictional synthetic demo store content; not a real seller's policies or inventory.",
+  "stores": [
+    {
+      "id": "demo-clothing",
+      "name": "Rang Demo Clothing",
+      "products": [
+        {"id":"classic-black-kurta","title":"Classic Black Cotton Kurta","description":"Lightweight cotton kurta for everyday summer wear, straight cut with a band collar.","category":"kurta","sku_prefix":"KUR-001","unit_price_minor":249950,"stock":12,"sizes":["S","M","L"],"colors":["Black","Navy"]},
+        {"id":"textured-black-kurta","title":"Textured Black Cotton Kurta","description":"Subtle woven texture and cuff detail distinguish this cotton kurta from the plain classic.","category":"kurta","sku_prefix":"KUR-002","unit_price_minor":279900,"stock":8,"sizes":["S","M","L"],"colors":["Black","Charcoal"]},
+        {"id":"white-lawn-kurta","title":"White Lawn Summer Kurta","description":"Breathable lawn kurta with a relaxed fit for hot weather.","category":"kurta","sku_prefix":"KUR-003","unit_price_minor":219900,"stock":15,"sizes":["S","M","L"],"colors":["White","Cream"]},
+        {"id":"linen-kurta","title":"Linen Blend Kurta","description":"Linen cotton blend with a natural slub texture and simple placket.","category":"kurta","sku_prefix":"KUR-004","unit_price_minor":329900,"stock":6,"sizes":["M","L","XL"],"colors":["Beige","Olive"]},
+        {"id":"embroidered-kurta","title":"Embroidered Festive Kurta","description":"Cotton blend festive kurta with visible embroidery around the collar.","category":"kurta","sku_prefix":"KUR-005","unit_price_minor":459900,"stock":5,"sizes":["S","M","L"],"colors":["Maroon","Navy"]},
+        {"id":"denim-kurta","title":"Light Denim Kurta","description":"Soft denim look cotton kurta for casual use; not a heavy winter fabric.","category":"kurta","sku_prefix":"KUR-006","unit_price_minor":299900,"stock":9,"sizes":["S","M","L"],"colors":["Blue","Indigo"]},
+        {"id":"plain-shalwar","title":"Plain Cotton Shalwar","description":"Traditional loose cotton shalwar with an adjustable waist.","category":"bottoms","sku_prefix":"BOT-001","unit_price_minor":129900,"stock":20,"sizes":["S","M","L"],"colors":["White","Black"]},
+        {"id":"straight-trouser","title":"Straight Cotton Trouser","description":"Straight leg trousers with side pockets and an elastic waistband.","category":"bottoms","sku_prefix":"BOT-002","unit_price_minor":159900,"stock":14,"sizes":["S","M","L"],"colors":["Black","Beige"]},
+        {"id":"chino-trouser","title":"Everyday Chino Trouser","description":"Cotton twill chinos for casual office outfits.","category":"bottoms","sku_prefix":"BOT-003","unit_price_minor":269900,"stock":7,"sizes":["30","32","34"],"colors":["Khaki","Navy"]},
+        {"id":"lawn-suit","title":"Printed Two Piece Lawn Suit","description":"Printed lawn shirt and matching trouser; no dupatta included.","category":"suit","sku_prefix":"SUT-001","unit_price_minor":399900,"stock":11,"sizes":["S","M","L"],"colors":["Peach","Mint"]},
+        {"id":"cotton-suit","title":"Solid Two Piece Cotton Suit","description":"Plain cotton shirt and trouser set for everyday use.","category":"suit","sku_prefix":"SUT-002","unit_price_minor":349900,"stock":10,"sizes":["S","M","L"],"colors":["Blue","Pink"]},
+        {"id":"festive-suit","title":"Three Piece Festive Suit","description":"Embroidered shirt, trouser and chiffon dupatta for festive occasions.","category":"suit","sku_prefix":"SUT-003","unit_price_minor":749900,"stock":4,"sizes":["S","M","L"],"colors":["Emerald","Maroon"]},
+        {"id":"cotton-dupatta","title":"Plain Cotton Dupatta","description":"Lightweight cotton dupatta with a simple finished edge.","category":"accessories","sku_prefix":"ACC-001","unit_price_minor":89900,"stock":18,"sizes":["ONE"],"colors":["White","Black"]},
+        {"id":"chiffon-dupatta","title":"Chiffon Dupatta","description":"Sheer chiffon dupatta for layering with a festive outfit.","category":"accessories","sku_prefix":"ACC-002","unit_price_minor":119900,"stock":16,"sizes":["ONE"],"colors":["Gold","Cream"]},
+        {"id":"cotton-tee","title":"Basic Cotton T Shirt","description":"Round neck cotton t shirt with a regular fit.","category":"casual","sku_prefix":"CAS-001","unit_price_minor":99900,"stock":25,"sizes":["S","M","L"],"colors":["Black","White"]},
+        {"id":"polo-shirt","title":"Cotton Pique Polo","description":"Short sleeve cotton pique polo with a button collar.","category":"casual","sku_prefix":"CAS-002","unit_price_minor":189900,"stock":13,"sizes":["S","M","L"],"colors":["Navy","Green"]},
+        {"id":"winter-shawl","title":"Woven Winter Shawl","description":"Warm woven shawl for cooler evenings, not intended as summer lawn.","category":"accessories","sku_prefix":"ACC-003","unit_price_minor":289900,"stock":6,"sizes":["ONE"],"colors":["Brown","Grey"]},
+        {"id":"archived-kurta","title":"Archived Festive Kurta","description":"Discontinued demonstration item; must not be offered by customer tools.","category":"kurta","sku_prefix":"OLD-001","unit_price_minor":199900,"stock":0,"sizes":["M","L"],"colors":["Black"],"active":false}
+      ],
+      "policies": {
+        "delivery": "DEMO POLICY: Deliveries within Pakistan normally take 3-5 working days. A flat PKR 250 delivery fee applies. Timings are estimates, not guarantees.",
+        "cod": "DEMO POLICY: Cash on delivery is available within Pakistan. A purchase requires the customer's explicit acceptance of the current quote. Ordering is not enabled in Version 0.0.",
+        "exchange": "DEMO POLICY: Request a size exchange within 7 days of delivery. The item must be unused with tags intact. The seller confirms eligibility and return shipping arrangements.",
+        "returns": "DEMO POLICY: Change-of-mind cash refunds are not offered. Contact the seller about a wrong or defective item within 7 days; the seller reviews the remedy.",
+        "care": "DEMO POLICY: Wash cotton garments separately in cold water using mild detergent. Avoid bleach and dry in shade. Follow the garment label if it differs.",
+        "sizes": "DEMO SIZE GUIDE: S chest 38 inches, M chest 40 inches, L chest 42 inches, XL chest 44 inches for demonstration kurtas. Fit varies by product; ask the seller when uncertain."
+      }
+    },
+    {
+      "id": "isolation-store",
+      "name": "Separate Isolation Test Store",
+      "products": [
+        {"id":"isolation-only-shirt","title":"Isolation Store Only Shirt","description":"This product must never appear through the demo clothing store API.","category":"test","sku_prefix":"ISO-001","unit_price_minor":123456,"stock":3,"sizes":["M","L"],"colors":["Red"]}
+      ],
+      "policies": {"delivery":"ISOLATION TEST ONLY: This store has a separate delivery policy."}
+    }
+  ]
+}

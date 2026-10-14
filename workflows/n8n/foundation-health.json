@@ -1,0 +1,35 @@
+{
+  "name": "Dukaan Dost 0.0 - Internal API readiness (not WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual",
+      "name": "Run local readiness check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "http://api:8000/health",
+        "options": {"timeout": 5000}
+      },
+      "id": "health",
+      "name": "Check backend and migrations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Run local readiness check": {
+      "main": [[{"node": "Check backend and migrations", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "tags": []
+}

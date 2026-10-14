@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dukaan-dost-api"
+version = "0.0.0"
+description = "Dukaan Dost store-scoped catalog and WhatsApp foundation"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi==0.143.1",
+    "uvicorn==0.54.0",
+    "SQLAlchemy==2.1.4",
+    "alembic==1.20.0",
+    "psycopg[binary]==3.3.6",
+    "pydantic-settings==2.16.0",
+    "pydantic==2.14.1",
+    "starlette==1.8.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    "httpx2==2.13.1",
+    "ruff==0.17.0",
+]
+
+[project.scripts]
+dukaan-seed = "dukaan_api.seed:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
