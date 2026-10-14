@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { createHmac } from "node:crypto";
 import { priceToMinor, stockValue } from "../src/api";
+import type { Inbox } from "../src/api";
 
 const token = process.env.E2E_ADMIN_TOKEN ?? "";
 if (!token) throw new Error("E2E_ADMIN_TOKEN was not configured");
@@ -91,4 +93,66 @@ test("API errors are shown and a mobile viewport remains usable", async ({ page 
     document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(overflow).toBe(false);
+});
+
+test("signed intake appears in the inbox with handover and explicit job closure", async ({ page, request }) => {
+  const data = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [{ id: "20001", changes: [{
+      field: "messages",
+      value: {
+        messaging_product: "whatsapp",
+        metadata: { phone_number_id: "10001" },
+        messages: [{
+          from: "923000000001", id: "wamid.browser-image",
+          timestamp: String(Math.floor(Date.now() / 1000)), type: "image",
+          image: { id: "fictional-media-reference" },
+        }],
+      },
+    }] }],
+  });
+  const signature = createHmac("sha256", "browser-fixture-app-secret").update(data).digest("hex");
+  const response = await request.post("http://127.0.0.1:8000/webhooks/whatsapp", {
+    data, headers: { "Content-Type": "application/json", "X-Hub-Signature-256": `sha256=${signature}` },
+  });
+  expect(response.status()).toBe(200);
+  await connect(page);
+  await page.getByRole("button", { name: "Conversations", exact: true }).click();
+  await page.getByRole("button", { name: /WhatsApp \/ .+ Human support/ }).click();
+  await expect(page.getByText("[Unsupported message type]", { exact: true })).toBeVisible();
+  await expect(page.getByText("UNSUPPORTED_MESSAGE", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close job without resending" }).click();
+  await expect(page.getByText("cancelled", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume bot" }).click();
+  await expect(page.getByRole("button", { name: "Take over" })).toBeVisible();
+  await page.getByRole("button", { name: "Take over" }).click();
+  await expect(page.getByRole("button", { name: "Resume bot" })).toBeVisible();
+});
+
+test("truncated inbox keeps recovery on a visible outbound attempt", async ({ page }) => {
+  const fixture: Inbox = {
+    conversation: { id: "truncated-fixture", channel: "whatsapp", mode: "human", state: "human_mode" },
+    truncated: true,
+    messages: Array.from({ length: 100 }, (_, index) => ({
+      id: `fixture-attempt-${index}`, direction: "outbound", message_type: "text",
+      text: "Fictional truncated-history presentation fixture", received_at: "2026-10-14T12:00:00Z",
+      provider_message_id: null, job_id: 1, attempts: 1,
+      processing_state: "uncertain", delivery_state: null, error_code: "WHATSAPP_TRANSPORT_UNCERTAIN",
+    })),
+  };
+  const envelope = { status: "success", error_code: null, request_id: "fictional-browser-fixture" };
+  await page.route("**/api/conversations", (route) => route.fulfill({
+    json: { ...envelope, data: [fixture.conversation] },
+  }));
+  await page.route("**/api/conversations/truncated-fixture", (route) => route.fulfill({
+    json: { ...envelope, data: fixture },
+  }));
+  await connect(page);
+  await page.getByRole("button", { name: "Conversations", exact: true }).click();
+  await page.getByRole("button", { name: /WhatsApp \/ .+ Human support/ }).click();
+  await expect(page.getByText("Showing the latest 100 messages", { exact: true })).toBeVisible();
+  const close = page.getByRole("button", { name: "Close job without resending" });
+  await expect(close).toBeDisabled();
+  await page.getByRole("checkbox", { name: "I understand the delivery outcome is unknown" }).check();
+  await expect(close).toBeEnabled();
 });

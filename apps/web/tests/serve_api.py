@@ -19,4 +19,12 @@ os.environ["DEV_ADMIN_ENABLED"] = "true"
 os.environ["DEV_STORE_ID"] = "demo-clothing"
 command.upgrade(Config(str(root / "services" / "api" / "alembic.ini")), "head")
 seed(os.environ["DATABASE_URL"], root / "data" / "demo")
-uvicorn.run(create_app(Settings(_env_file=None)), host="127.0.0.1", port=8000)
+settings = Settings(
+    _env_file=None,
+    whatsapp_enabled=True,
+    whatsapp_app_secret="browser-fixture-app-secret",
+    whatsapp_verify_token="browser-fixture-verify-token-000000000",
+    whatsapp_phone_number_id="10001",
+    whatsapp_business_account_id="20001",
+)
+uvicorn.run(create_app(settings), host="127.0.0.1", port=8000, access_log=False)

@@ -5,7 +5,9 @@
 `apps/web/src/main.tsx` mounts `App.tsx`. `api.ts` defines view contracts,
 authenticated JSON calls, exact decimal-to-minor-unit conversion and stock checks.
 `ProductEditor.tsx` owns create/edit forms and variant rows; `styles.css` handles
-desktop/mobile presentation. Vite proxies `/api` and `/health` to localhost:8000.
+desktop/mobile presentation. `Inbox.tsx` owns conversation details, delivery/job
+states, takeover/resume and manual recovery. Vite proxies `/api` and `/health`
+to localhost:8000. It deliberately does not proxy public webhook ingress.
 
 The seller enters a local token -> the app loads store/catalog/policies/
 conversations from real endpoints -> mutations call PATCH/POST -> data reloads
@@ -23,8 +25,14 @@ The server, not the browser, selects the store.
   additional variant UI is deferred.
 - Decimal prices accept at most two fractional digits. Integer conversion splits
   decimal text; it does not multiply a floating-point price to calculate minor units.
-- Conversations reads the real summary endpoint and is empty before intake exists.
-  Detailed inbox/evidence/handover controls are planned for 0.1/0.2.
+- Conversations reads persisted summaries/details. It shows latest messages,
+  processing/delivery states, errors and attempts, with manual refresh and a
+  truncation notice. No customer profile numbers are needed in the summary.
+- Take over pauses automation; Resume bot does not retry failed/blocked jobs.
+  Explicitly retry a confirmed failed job or close it without resending.
+  Unknown delivery requires an acknowledgement before closure and cannot be
+  retried automatically. Mode remains human until explicitly resumed.
+- AI evidence and model/tool calls are not present because AI is not connected.
 - Orders is explicitly a planned 0.2 shell with no mock orders or sales numbers.
 - Policies show real fictional store content and source IDs.
 
@@ -45,10 +53,12 @@ is required by the selected Vite/plugin versions. See [setup](../setup.md).
 `tests/seller.spec.ts` uses a real migrated/seeded API via `tests/serve_api.py`
 and Playwright's web servers. It covers price/stock parsing, real edits,
 reconnection persistence, search/archives, product creation, planned-feature
-labels, API errors and mobile overflow. The isolated token is a test fixture only.
+labels, API errors, mobile overflow, signed test intake, blocked unsupported
+messages, job closure and takeover/resume. The isolated token and signed webhook
+are test fixtures only, not a real Meta event or phone conversation.
 
 Run `npm.cmd run test:e2e` with 8000/5173 free. The current runner targets Windows
 and uses the root virtual environment. Adapt launcher paths explicitly for Linux CI.
-Add polling/events, inbox evidence and authenticated seller sessions in their
+Add polling/events, inbox AI evidence and authenticated seller sessions in their
 scheduled releases; do not introduce a website customer chat ahead of 0.5.
 Refresh does not yet poll other sellers' edits or resolve concurrent-edit conflicts.

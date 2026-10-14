@@ -16,9 +16,14 @@ or seller escalation. Ordering and images extend this route in later versions.
 
 ## Scope now
 
-Version 0.0 establishes the catalog, persistence, dashboard shells, demo policies,
-research fixtures and WhatsApp prerequisites without paid models. Version 0.1
-will connect real WhatsApp and retrieval after 0.0 approval.
+Version 0.0 established the catalog, persistence, dashboard shells, demo policies,
+research fixtures and WhatsApp prerequisites without paid models. It is approved
+as a local checkpoint, not an externally verified release.
+
+Version 0.1 now implements verified webhook intake, durable connection-test
+replies and a real operational seller inbox with failure recovery. Real messaging
+is blocked on external Meta/HTTPS configuration. Retrieval and n8n AI connection
+follow basic real inbound/outbound verification; neither is claimed implemented.
 
 The website customer chatbot, courier integration, online payments, voice notes
 and commercial multi-shop onboarding are not part of the current foundation.

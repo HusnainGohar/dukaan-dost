@@ -37,6 +37,26 @@ export interface Conversation {
   state: string;
 }
 
+export interface InboxMessage {
+  id: string;
+  direction: string;
+  message_type: string;
+  text: string;
+  received_at: string;
+  provider_message_id: string | null;
+  job_id: number | null;
+  processing_state: string | null;
+  delivery_state: string | null;
+  error_code: string | null;
+  attempts: number;
+}
+
+export interface Inbox {
+  conversation: Conversation;
+  messages: InboxMessage[];
+  truncated: boolean;
+}
+
 export interface CatalogPage {
   items: Product[];
   total: number;

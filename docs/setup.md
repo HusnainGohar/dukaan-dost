@@ -75,7 +75,7 @@ n8n or WhatsApp. Do not label it as an integrated deployment.
 python infra\configure_local.py --sqlite
 .\.venv\Scripts\alembic -c services\api\alembic.ini upgrade head
 .\.venv\Scripts\dukaan-seed --data-dir data\demo
-.\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000
+.\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 In another terminal run the dashboard commands above. Always start the local API
@@ -97,6 +97,22 @@ with `DEV_STORE_ID=isolation-store`. Never take store identity from input text.
 a token of at least 32 characters and `APP_ENV=development` or `test`.
 Production mode refuses demo administration. Bind development services to loopback;
 do not expose the Vite server, API admin routes, database or n8n editor to the Internet.
+
+## Upgrade the approved 0.0 checkout to 0.1 development
+
+Stop the API first, then run
+`.\.venv\Scripts\alembic -c services\api\alembic.ini upgrade head`.
+Migration `0002_whatsapp` preserves the catalog and adds channel jobs, delivery
+events, a worker lease and outbound reply provenance. Existing `.env` files do
+not need WhatsApp values for catalog development: the adapter defaults to disabled.
+Do not regenerate or overwrite existing local secrets.
+
+Follow [WhatsApp setup](whatsapp-setup.md) when the Meta test sender and HTTPS
+ingress are ready. Only then enable the adapter and start the separate worker.
+The Compose `whatsapp` profile is opt-in:
+`docker compose --env-file .env -f infra\compose.yaml --profile whatsapp up --build -d`.
+Basic mode sends a clearly labeled connection-test response; it is not the agent.
+Do not expose all API routes, the Vite server or n8n editor to get a webhook URL.
 
 ## Automated checks
 

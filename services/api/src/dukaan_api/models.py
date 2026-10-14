@@ -132,9 +132,73 @@ class Message(Base):
     conversation_id: Mapped[str] = mapped_column(String(64), index=True)
     channel: Mapped[str] = mapped_column(String(20))
     provider_message_id: Mapped[str | None] = mapped_column(String(255))
+    reply_to_message_id: Mapped[str | None] = mapped_column(ForeignKey("messages.id"))
     direction: Mapped[str] = mapped_column(String(20))
     message_type: Mapped[str] = mapped_column(String(20), default="text")
     text: Mapped[str] = mapped_column(Text)
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class WhatsAppJob(Base):
+    __tablename__ = "whatsapp_jobs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "conversation_id"],
+            ["conversations.store_id", "conversations.id"],
+            name="fk_job_store_conversation",
+        ),
+        CheckConstraint(
+            "state IN ('pending','processing','ready','sending','accepted','failed',"
+            "'uncertain','cancelled','blocked')",
+            name="ck_whatsapp_job_state",
+        ),
+        CheckConstraint("attempts >= 0", name="ck_whatsapp_job_attempts"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[str] = mapped_column(String(64), index=True)
+    conversation_id: Mapped[str] = mapped_column(String(64), index=True)
+    inbound_message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"), unique=True)
+    outbound_message_id: Mapped[str | None] = mapped_column(ForeignKey("messages.id"), unique=True)
+    phone_number_id: Mapped[str] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(20), default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    available_at: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[int] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(80))
+    evidence_json: Mapped[str] = mapped_column(Text, default="[]")
+
+
+class DeliveryEvent(Base):
+    __tablename__ = "delivery_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "store_id",
+            "provider_message_id",
+            "status",
+            "occurred_at",
+            name="uq_delivery_event",
+        ),
+        CheckConstraint(
+            "status IN ('sent','delivered','read','failed')", name="ck_delivery_event_status"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
+    provider_message_id: Mapped[str] = mapped_column(String(255), index=True)
+    phone_number_id: Mapped[str] = mapped_column(String(32))
+    recipient: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(20))
+    occurred_at: Mapped[int] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(80))
+
+
+class WorkerLease(Base):
+    __tablename__ = "worker_leases"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    owner: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[int] = mapped_column(Integer)

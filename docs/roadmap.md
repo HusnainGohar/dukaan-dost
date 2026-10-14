@@ -4,7 +4,7 @@ Checkboxes distinguish implementation from release acceptance. A version is not
 released until approved, committed/tagged with authorization, and supported by
 the required evidence. Estimates in the supplied guide are proposals, not promises.
 
-## 0.0 - Foundation (current branch)
+## 0.0 - Foundation (approved local checkpoint)
 
 - [x] Initialize local monorepo, remote configuration and `version/0.0`.
 - [x] Importable API package, migrations and exact dependency pins.
@@ -19,20 +19,24 @@ the required evidence. Estimates in the supplied guide are proposals, not promis
 - [ ] Verify Compose/PostgreSQL/pgvector from a fresh checkout.
 - [ ] Import and execute the n8n readiness workflow.
 - [ ] Verify basic real WhatsApp inbound/outbound messaging when configured.
-- [ ] User approval; authorized commit, merge and release tag/demo evidence.
+- [x] User approval for local checkpoint, authorized commit `0d8ae33`, and incorporation into `main`.
+- [ ] External acceptance, separately authorized release tag and demo evidence.
 
-## 0.1 - Live WhatsApp text + RAG (after 0.0 approval)
+## 0.1 - Live WhatsApp text + RAG (current branch, incomplete)
 
-- [ ] Create `version/0.1` from the approved merge.
+- [x] Create `version/0.1` from the approved checkpoint on `main`.
 - [ ] Verify basic messaging before adding AI.
-- [ ] Signed webhook, trusted receiving-number mapping, durable intake and deduplication.
-- [ ] Separate delivery events; persist history; serialize each conversation.
+- [x] Signed webhook, trusted receiving-number/account mapping, durable intake and deduplication (locally tested).
+- [x] Separate delivery events, persisted history and leased global worker serialization (locally tested).
+- [x] Basic Roman Urdu connection-test reply, 24-hour free-form window block and bounded delivery retries.
+- [x] Visible failures, explicit uncertain-outcome handling and seller inbox takeover/resume.
+- [x] 72 API/repository checks and seven browser checks, migration/model consistency and production UI build.
 - [ ] Review development cases and compare LLM/embedding candidates.
 - [ ] Versioned store-scoped pgvector ingestion and retrieval.
 - [ ] n8n agent with catalog, variant, knowledge and handover tools.
 - [ ] Roman Urdu responses, requested language switching, clarification and human path.
-- [ ] Reply persistence/outbox, bounded retries, limits and visible failures.
-- [ ] Messaging-window/template rules and seller evidence/status view.
+- [x] Durable text-reply/outbox jobs, bounded retry and recovery; accepted/send/delivery states distinguished.
+- [ ] Approved template sending, AI evidence display and end-to-end n8n agent integration.
 - [ ] Real phone acceptance: context, live stock changes, replay, isolation and failure recovery.
 - [ ] Approval and authorized release package.
 

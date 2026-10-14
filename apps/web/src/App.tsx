@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api, message } from "./api";
-import type { CatalogPage, Conversation, Policy, Store } from "./api";
+import type { CatalogPage, Policy, Store } from "./api";
+import ConversationInbox from "./Inbox";
 import ProductEditor, { NewProduct, ProductSummary } from "./ProductEditor";
 
 type Page = "Catalog" | "Conversations" | "Orders" | "Store policies";
@@ -13,7 +14,6 @@ export default function App() {
   const [store, setStore] = useState<Store | null>(null);
   const [catalog, setCatalog] = useState<CatalogPage | null>(null);
   const [policies, setPolicies] = useState<Policy[]>([]);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -26,16 +26,14 @@ export default function App() {
     const params = new URLSearchParams({
       q: query, include_archived: String(showArchived), limit: "100",
     });
-    const [nextStore, nextCatalog, nextPolicies, nextConversations] = await Promise.all([
+    const [nextStore, nextCatalog, nextPolicies] = await Promise.all([
       api<Store>("/api/store", token, { signal }),
       api<CatalogPage>(`/api/catalog/products?${params}`, token, { signal }),
       api<Policy[]>("/api/policies", token, { signal }),
-      api<Conversation[]>("/api/conversations", token, { signal }),
     ]);
     setStore(nextStore);
     setCatalog(nextCatalog);
     setPolicies(nextPolicies);
-    setConversations(nextConversations);
   }, [token, query, showArchived]);
 
   useEffect(() => {
@@ -63,7 +61,6 @@ export default function App() {
     setToken("");
     setStore(null);
     setCatalog(null);
-    setConversations([]);
     setPolicies([]);
     setSelectedId("");
     setAdding(false);
@@ -88,8 +85,8 @@ export default function App() {
             </button>)}
         </nav>
         <div className="sidebar-note"><span className="status-dot" /> WhatsApp first
-          <p>Channel setup pending. Live messaging arrives in Version 0.1.</p></div>
-        <small className="version">VERSION 0.0 / FOUNDATION</small>
+          <p>Verified intake and delivery tools. Real phone setup is still required.</p></div>
+        <small className="version">VERSION 0.1 / IN DEVELOPMENT</small>
       </aside>
 
       <main>
@@ -155,14 +152,7 @@ export default function App() {
                   </div>}
                 </>
               )}
-              {visible && page === "Conversations" && <section className="panel">
-                <div className="section-heading"><h2>Customer inbox</h2><span className="tag warning">Channel not connected</span></div>
-                {conversations.length ? conversations.map((conversation) =>
-                  <p key={conversation.id}>{conversation.channel} / {conversation.mode} / {conversation.state}</p>)
-                  : <div className="empty"><h3>No conversations yet</h3>
-                    <p>This view reads the real API. No sample chats are presented as live messages.</p>
-                    <p>WhatsApp intake, evidence and replies are planned for Version 0.1.</p></div>}
-              </section>}
+              {visible && page === "Conversations" && <ConversationInbox token={token} />}
               {visible && page === "Orders" && <section className="panel empty">
                 <span className="tag warning">Planned / Version 0.2</span><h2>Orders, when you are ready</h2>
                 <p>COD carts, quotes and explicit confirmation are not enabled in this version.</p>

@@ -26,11 +26,15 @@ Each request receives a server-generated UUID and `X-Request-ID`; responses are
 | `GET /api/catalog/variants/{id}` | Current commercial facts; archived parent returns 404 |
 | `PATCH /api/catalog/variants/{id}` | Nonempty subset of SKU, integer price minor units and stock |
 | `GET /api/policies` | Store-scoped policy IDs, topics, content and source version |
-| `GET /api/conversations` | Real persisted summaries, currently empty; first 100 ordered by ID |
+| `GET /api/conversations` | Real persisted summaries; first 100 ordered by ID, empty until intake |
+| `GET /api/conversations/{id}` | Store-scoped latest 100 messages, job/delivery states, errors, attempts and truncation flag |
+| `PATCH /api/conversations/{id}/mode` | Explicit bot/human transition |
+| `POST /api/whatsapp/jobs/{id}/action` | Controlled retry or close, unknown-outcome acknowledgement required |
 
 See `/docs` and `/openapi.json` on the running API for success/input schemas.
-All `/api` routes require a development bearer token. No public customer route
-exists. There is no order API, message intake or tool endpoint yet.
+All `/api` routes require a development bearer token. The public signed channel
+routes are documented in the [channel module](whatsapp-channel.md); no browser
+customer chat, order or AI tool endpoint exists.
 
 ## Data flow and invariants
 
@@ -42,8 +46,9 @@ and `_`; it is not semantic retrieval or Roman Urdu normalization.
 
 Tables: stores, products, variants, policies, customers, conversations, messages.
 Variant/product, conversation/customer and message/conversation composite foreign
-keys enforce matching store scope. The message provider-ID uniqueness constraint
-is schema preparation, not a working deduplication worker.
+keys enforce matching store scope. Verified channel intake now uses the message
+uniqueness constraint and durable jobs. `0002_whatsapp` adds delivery events, a
+worker lease and reply-to links for attempt history.
 
 Stock and prices are nonnegative. JSON integers are strict: floats, bools and
 numeric strings are rejected for commercial fields. PKR amounts use minor units.

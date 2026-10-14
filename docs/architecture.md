@@ -1,6 +1,6 @@
 # Architecture
 
-## Implemented foundation
+## Implemented foundation and channel adapter
 
 ```text
 Seller browser (React / TypeScript / Vite)
@@ -17,9 +17,35 @@ Seed CLI -> fictional catalog/policies; never resets existing records
 The n8n editor is internal and bound to localhost. Its metadata is stored in a
 separate persistent volume, not in the application's business database.
 The web dev server runs on the host; Compose runs PostgreSQL, migration, seed,
-API and n8n services. See [setup](setup.md).
+API and n8n services. An opt-in `whatsapp` profile starts the configured reply
+worker. See [setup](setup.md).
 
-## Target Version 0.1 (not implemented)
+## Current Version 0.1 channel path (locally tested, not live verified)
+
+```text
+Meta webhook -> bounded raw-body HMAC verification -> account/phone/store mapping
+  -> atomic customer/conversation/message + unique durable job
+Separate worker -> database lease -> ordered pending job -> persisted reply intent
+  -> current messaging-window + human-mode checks -> official Graph API
+Delivery callbacks -> persisted deduplicated status events -> monotonic status view
+Seller inbox -> scoped message/failure reads -> takeover/resume/manual recovery
+```
+
+Basic replies explicitly say this is a connection test and AI is inactive.
+The backend maps one configured business account/number to one store; there is
+no public store-selection field or general multi-number onboarding.
+Non-text messages create a visible blocked record and switch to human mode;
+media is not downloaded or sent to a model.
+
+One global database lease serializes the small demo workload across workers.
+The sending intent commits before the remote call. Unknown send outcomes or
+interrupted sends require manual review, never automatic resend. Confirmed provider
+rejections have bounded retries. Confirmed asynchronous delivery failure can be
+explicitly retried; its previous message/provider ID remains available.
+The worker rechecks human mode under a conversation lock before sending.
+See [channel module](modules/whatsapp-channel.md) for tradeoffs and limits.
+
+## Remaining target Version 0.1 (not implemented)
 
 ```text
 WhatsApp -> verified webhook adapter -> durable message/event intake
@@ -48,20 +74,23 @@ dimension, prompt, source and retrieval versions. Human mode bypasses the agent.
 ## Data and invariants
 
 Foundation: stores, products, variants, policies, customers, conversations, messages.
+Migration `0002_whatsapp` adds durable WhatsApp jobs, status events, a seeded worker
+lease, and a reply-to link retaining the provenance of repeated delivery attempts.
 Amounts are integer PKR minor units (100 minor units = PKR 1), never floats.
 SKUs are unique per store. Prices and stock cannot be negative. Products may be
 archived; live variant lookup excludes archived products. Channel provider IDs
 have a store/channel uniqueness constraint in preparation for intake deduplication.
-No message intake or processing is implemented merely by creating these tables.
+Actual intake and the basic text worker now use these constraints; model memory
+or AI context loading has not been implemented by persisting history alone.
 
-Future migrations add channel mappings/jobs, knowledge chunks, tool audit,
-outbox, carts, quotes, order snapshots and media. Avoid migrating unimplemented
+Future migrations add multi-number mappings, knowledge chunks, tool audit,
+carts, quotes, order snapshots and media. Avoid migrating unimplemented
 commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
 
 ## Reliability and production gaps
 
 Foundation edits are committed transactionally and duplicate create requests
 that violate constraints roll back completely. No order flow exists yet.
-Production seller authentication, TLS, tenant provisioning, messaging retries,
-outbox and retention automation remain future work. Local SQLite does not prove
+Production seller authentication, TLS, tenant provisioning, model orchestration
+and retention automation remain future work. Local SQLite does not prove
 PostgreSQL locking, pgvector retrieval, or cross-process reliability.

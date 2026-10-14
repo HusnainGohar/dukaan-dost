@@ -1,5 +1,6 @@
 import logging
 import secrets
+import time
 from collections.abc import Generator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -17,12 +18,25 @@ from starlette.exceptions import HTTPException
 
 from dukaan_api.config import Settings
 from dukaan_api.db import make_engine
-from dukaan_api.models import Conversation, Policy, Product, Store, Variant
+from dukaan_api.models import (
+    Conversation,
+    Customer,
+    Message,
+    Policy,
+    Product,
+    Store,
+    Variant,
+    WhatsAppJob,
+)
 from dukaan_api.schemas import (
     CatalogPage,
+    ConversationMode,
     ConversationView,
     Envelope,
     HealthView,
+    InboxView,
+    JobAction,
+    MessageView,
     PolicyView,
     ProductCreate,
     ProductPatch,
@@ -31,6 +45,9 @@ from dukaan_api.schemas import (
     VariantPatch,
     VariantView,
 )
+from dukaan_api.whatsapp import delivery_status
+from dukaan_api.whatsapp import router as whatsapp_router
+from dukaan_api.worker import write_lock
 
 logger = logging.getLogger("dukaan_api")
 bearer = HTTPBearer(auto_error=False)
@@ -50,7 +67,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         if engine is None:
             database.dispose()
 
-    app = FastAPI(title="Dukaan Dost", version="0.0.0", lifespan=lifespan)
+    app = FastAPI(title="Dukaan Dost", version="0.1.0-dev", lifespan=lifespan)
+    app.include_router(whatsapp_router(config, database))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
@@ -135,7 +153,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0001_foundation":
+        if revision != "0002_whatsapp":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":
@@ -273,5 +291,126 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             .limit(100)
         )
         return success(request, [ConversationView.model_validate(row) for row in rows])
+
+    def scoped_conversation(
+        db: Session, store_id: str, conversation_id: str, *, lock: bool = False
+    ) -> Conversation:
+        query = select(Conversation).where(
+            Conversation.id == conversation_id, Conversation.store_id == store_id
+        )
+        record = db.scalar(query.with_for_update() if lock else query)
+        if record is None:
+            raise HTTPException(404, "CONVERSATION_NOT_FOUND")
+        return record
+
+    @app.get("/api/conversations/{conversation_id}", response_model=Envelope[InboxView])
+    def inbox(request: Request, conversation_id: str, store_id: StoreId, db: Db):
+        conversation = scoped_conversation(db, store_id, conversation_id)
+        customer = db.get(Customer, conversation.customer_id)
+        rows = db.scalars(
+            select(Message)
+            .where(Message.store_id == store_id, Message.conversation_id == conversation_id)
+            .order_by(Message.received_at.desc(), Message.id.desc())
+            .limit(101)
+        ).all()
+        jobs = db.scalars(
+            select(WhatsAppJob).where(
+                WhatsAppJob.store_id == store_id,
+                WhatsAppJob.conversation_id == conversation_id,
+                WhatsAppJob.inbound_message_id.in_(
+                    {row.reply_to_message_id or row.id for row in rows[:100]}
+                ),
+            )
+        ).all()
+        by_message = {job.inbound_message_id: job for job in jobs}
+        messages = []
+        for row in reversed(rows[:100]):
+            job = by_message.get(row.reply_to_message_id or row.id)
+            delivery = None
+            if row.direction == "outbound" and job is not None and row.provider_message_id:
+                delivery = delivery_status(db, row, customer.channel_identity, job.phone_number_id)
+            messages.append(
+                MessageView(
+                    id=row.id,
+                    direction=row.direction,
+                    message_type=row.message_type,
+                    text=row.text,
+                    received_at=row.received_at,
+                    provider_message_id=row.provider_message_id,
+                    job_id=job.id if job is not None else None,
+                    processing_state=job.state if job is not None else None,
+                    delivery_state=delivery,
+                    error_code=job.error_code if job is not None else None,
+                    attempts=job.attempts if job is not None else 0,
+                )
+            )
+        return success(
+            request,
+            InboxView(
+                conversation=ConversationView.model_validate(conversation),
+                messages=messages,
+                truncated=len(rows) > 100,
+            ),
+        )
+
+    @app.patch(
+        "/api/conversations/{conversation_id}/mode", response_model=Envelope[ConversationView]
+    )
+    def conversation_mode(
+        request: Request, conversation_id: str, payload: ConversationMode, store_id: StoreId, db: Db
+    ):
+        write_lock(db)
+        record = scoped_conversation(db, store_id, conversation_id, lock=True)
+        record.mode = payload.mode
+        record.state = "human_mode" if payload.mode == "human" else "browsing"
+        db.commit()
+        return success(request, ConversationView.model_validate(record))
+
+    @app.post("/api/whatsapp/jobs/{job_id}/action", response_model=Envelope[dict[str, str]])
+    def job_action(request: Request, job_id: int, payload: JobAction, store_id: StoreId, db: Db):
+        write_lock(db)
+        job = db.scalar(
+            select(WhatsAppJob).where(WhatsAppJob.id == job_id, WhatsAppJob.store_id == store_id)
+        )
+        if job is None:
+            raise HTTPException(404, "JOB_NOT_FOUND")
+        conversation = scoped_conversation(db, store_id, job.conversation_id, lock=True)
+        db.refresh(job, with_for_update=True)
+        if job.state not in {"failed", "blocked", "uncertain"}:
+            raise HTTPException(409, "JOB_NOT_RECOVERABLE")
+        if payload.action == "retry":
+            if job.state != "failed":
+                raise HTTPException(409, "JOB_RETRY_NOT_SAFE")
+            if conversation.mode != "bot":
+                raise HTTPException(409, "RESUME_BOT_FIRST")
+            if job.outbound_message_id:
+                previous_reply = db.get(Message, job.outbound_message_id)
+                if previous_reply.provider_message_id:
+                    customer = db.get(Customer, conversation.customer_id)
+                    if delivery_status(
+                        db, previous_reply, customer.channel_identity, job.phone_number_id
+                    ) in {"delivered", "read"}:
+                        raise HTTPException(409, "JOB_ALREADY_DELIVERED")
+                    # Preserve accepted attempt IDs so later callbacks remain attributable.
+                    job.outbound_message_id = None
+            job.state = "ready" if job.outbound_message_id else "pending"
+            job.attempts = 0
+            job.error_code = None
+            job.available_at = int(time.time())
+        else:
+            if job.state == "uncertain" and not payload.acknowledge_unknown_outcome:
+                raise HTTPException(409, "ACKNOWLEDGE_UNKNOWN_OUTCOME")
+            if job.state == "uncertain":
+                job.error_code = "MANUALLY_CLOSED_UNKNOWN_OUTCOME"
+            job.state = "cancelled"
+        job.updated_at = int(time.time())
+        db.commit()
+        logger.info(
+            "job_manual_action request_id=%s job_id=%s action=%s",
+            request.state.request_id,
+            job.id,
+            payload.action,
+        )
+        return success(request, {"state": job.state})
 
     return app

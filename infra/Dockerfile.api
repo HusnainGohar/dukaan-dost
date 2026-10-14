@@ -9,4 +9,4 @@ RUN pip install --no-cache-dir --no-deps ./services/api \
 COPY data/demo data/demo
 USER app
 EXPOSE 8000
-CMD ["uvicorn", "dukaan_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "dukaan_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

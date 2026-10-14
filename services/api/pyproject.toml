@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dukaan-dost-api"
-version = "0.0.0"
+version = "0.1.0.dev0"
 description = "Dukaan Dost store-scoped catalog and WhatsApp foundation"
 requires-python = ">=3.13"
 dependencies = [
@@ -27,6 +27,7 @@ dev = [
 
 [project.scripts]
 dukaan-seed = "dukaan_api.seed:main"
+dukaan-worker = "dukaan_api.worker:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

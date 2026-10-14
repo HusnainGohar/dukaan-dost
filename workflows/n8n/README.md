@@ -25,7 +25,8 @@ private API endpoint. Never expose the seller API publicly for this check.
 
 ## Planned Version 0.1
 
-After foundation approval: verified durable intake -> per-conversation processing
+The foundation is approved and durable backend intake/basic delivery now exists.
+After basic **real** inbound/outbound verification: per-conversation processing
 -> n8n AI agent -> approved store-scoped backend tools -> structured reply
 validation/persistence -> outbox delivery. Knowledge ingestion stages and activates
 source versions. Delivery statuses never become customer turns. Handover bypasses

@@ -2,12 +2,53 @@
 
 ## Current state
 
-Version 0.0 foundation is implemented locally and **approved as a local checkpoint**.
-Current branch is `version/0.0`; remote is configured as
-`https://github.com/HusnainGohar/dukaan-dost`. The user authorized the foundation
-commit, local merge into `main`, and creation of `version/0.1` on 14 October 2026.
-No release tag, push or hosted repository creation is authorized. Outstanding
-external checks below remain release blockers, not waived by checkpoint approval.
+Version 0.0 is **approved as a local checkpoint**, committed at `0d8ae33`.
+`main` and `version/0.0` both contain that initial commit. Since the repository
+was empty, `main` was established at the checkpoint; the merge reports already
+up to date and ancestry was verified. Current branch is `version/0.1`.
+On 15 October 2026, the user authorized committing and pushing its current
+checkpoint for testing and a full walkthrough, explicitly deferring the merge.
+This is not Version 0.1 release approval; `main` remains unchanged.
+
+Remote: `https://github.com/HusnainGohar/dukaan-dost`. Publication is authorized
+only for the current version branch; Git history and upstream status are the
+publication record. No release tag or hosted repository creation is authorized.
+External checks remain release blockers; checkpoint publication does not waive them.
+
+## Version 0.1 channel milestone
+
+Implemented:
+
+- Raw-body HMAC verification, subscription challenge and fixed trusted
+  business-account/number/store mapping. Disabled/incomplete setup fails closed.
+- Atomic persisted intake, provider-ID deduplication, concurrent replay handling,
+  conversation history and separate deduplicated delivery events.
+- New explicit migration `0002_whatsapp`, preserving the existing catalog.
+- Durable globally leased worker for ordered basic text replies; accepted versus
+  delivered/read states, bounded provider-rejection retries, 24-hour free-form
+  window block, human-mode checks and visible unsupported messages.
+- No automatic resend after transport uncertainty/interrupted send. Manual
+  recovery preserves earlier provider message IDs and requires acknowledgement
+  for closing unknown outcomes.
+- Real seller inbox, message/job/delivery inspection, takeover/resume and explicit
+  failed-job retry/closure. No mock phone conversation is inserted in the local shop.
+- Opt-in Compose worker profile and safe webhook-only ingress instructions.
+
+Verified locally in this continuation:
+
+| Check | Outcome |
+|---|---|
+| API/repository suite | **72 passed**, including the earlier foundation checks, signed intake/concurrent replay, sender transport, status races, failures/recovery, send-time window expiry and wrong-store access |
+| Browser suite | **7 passed**: six real-API checks, including signed fictional intake and takeover/resume, plus an isolated truncated-history presentation fixture |
+| Strict TypeScript + production build | Passed |
+| Ruff check/format | Passed |
+| Persistent local migration + model drift | Upgraded to `0002_whatsapp`; `alembic check` reports no new upgrade operations |
+
+The HTTP sender is tested with an injected fake transport; it has not called Meta.
+The basic Roman Urdu response explicitly says AI is inactive and is not a product
+or policy answer. No model, embeddings, n8n agent or RAG is implemented. The guide
+requires basic real inbound/outbound verification before connecting AI; that next
+integration gate is blocked by the private external setup listed below.
 
 ## Implemented
 
@@ -18,7 +59,8 @@ external checks below remain release blockers, not waived by checkpoint approval
 - Idempotent fictional seed: 18 clothing products, variants and six demo policies,
   plus a separate one-product isolation fixture.
 - Connected React seller catalog, create/edit forms and policy screens.
-  Conversations and orders are explicitly incomplete shells.
+  The current inbox replaces the foundation conversation shell; orders remain
+  an explicitly incomplete shell.
 - PostgreSQL/pgvector/API/n8n Compose definition and inactive readiness workflow.
 - Required project/module documentation, branch approval rules and WhatsApp setup.
 - Research protocol, proposal/data card, literature starting matrix and 36
@@ -26,8 +68,9 @@ external checks below remain release blockers, not waived by checkpoint approval
 
 ## Verified locally
 
-Initial verification date: 14 October 2026. Code is uncommitted; there is no
-tested commit/tag to cite yet.
+Initial foundation verification date: 14 October 2026. The approved tested
+checkpoint is `0d8ae33`; no release tag exists. The following is historical
+foundation evidence, separate from the current 0.1 checks above.
 
 | Check | Evidence |
 |---|---|
@@ -62,10 +105,10 @@ query refresh regressions. These fixes are not live channel evidence.
 | PostgreSQL/pgvector and Compose startup | Docker Desktop/Compose or a reachable configured PostgreSQL/pgvector runtime; neither command/runtime was available |
 | PostgreSQL suite | Create disposable `dukaan_test` database and run with `TEST_DATABASE_URL` |
 | n8n import/execution | Running n8n instance; manually import/execute the readiness definition |
-| Basic real WhatsApp | Meta app/test sender, allowed verified recipient, private access token/app secret/verify token, sender/account IDs, supported Graph version, public HTTPS webhook, and the 0.1 verified adapter |
-| AI conversation / RAG | 0.0 approval, reviewed provider comparison, selected LLM/embedding config and credentials, ingestion/tool/workflow implementation |
+| Basic real WhatsApp | Meta app/test sender, allowed verified recipient, private access token/app secret/verify token, sender/account IDs, supported Graph version and webhook-only public HTTPS ingress; adapter/worker code is ready for this check |
+| AI conversation / RAG | Basic real messaging verification, reviewed provider comparison, selected LLM/embedding config and credentials, ingestion/tool/workflow implementation |
 | Production access | Real seller authentication/authorization, TLS/private administration, privacy/retention/backup controls |
-| Release | User approval and explicit commit/merge/tag/publication authorization; required acceptance/demo evidence |
+| Release | Testing/full walkthrough, 0.1 approval and separate merge/tag authorization; required live acceptance/demo evidence. Current checkpoint commit/push is authorized, not release approval |
 
 Reserved WhatsApp/model fields are empty. No real inbound/outbound message,
 conversation history, model response, n8n run or research score is claimed.
@@ -77,12 +120,15 @@ Follow [setup](setup.md) to run services, [workflow instructions](../workflows/n
 to import the internal check, and [WhatsApp setup](whatsapp-setup.md) for secure
 configuration. Keep credentials in local/deployment secret storage, not chat.
 
-Next: complete the authorized local checkpoint and create `version/0.1`.
-Its first task is verified basic WhatsApp messaging,
-then durable intake, n8n, retrieval, live tools and real-phone acceptance.
+Next: configure the private Meta sender and webhook-only HTTPS ingress, run the
+basic worker and verify a real phone message/reply. Record anonymized evidence
+instead of inferring success from tests. Then review provider candidates and
+implement scoped tools, pgvector ingestion/retrieval and the n8n agent. Remain on
+`version/0.1` until its approval. Commit/push of this checkpoint is authorized;
+merge, release tagging and the next version branch remain deferred.
 
 Version 0.2 later adds COD carts/quotes, explicit confirmation, transactional
 idempotent orders, live order dashboard and full seller handover controls.
 
-Suggested commit message (not executed):
-`feat: establish v0.0 monorepo and store-scoped catalog foundation`
+Suggested 0.1 commit message (not executed):
+`feat: add verified WhatsApp intake and durable basic delivery`

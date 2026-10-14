@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -111,6 +112,35 @@ class ConversationView(BaseModel):
     channel: str
     mode: str
     state: str
+
+
+class ConversationMode(InputModel):
+    mode: Literal["bot", "human"]
+
+
+class JobAction(InputModel):
+    action: Literal["retry", "close"]
+    acknowledge_unknown_outcome: bool = False
+
+
+class MessageView(BaseModel):
+    id: str
+    direction: str
+    message_type: str
+    text: str
+    received_at: datetime
+    provider_message_id: str | None
+    job_id: int | None = None
+    processing_state: str | None = None
+    delivery_state: str | None = None
+    error_code: str | None = None
+    attempts: int = 0
+
+
+class InboxView(BaseModel):
+    conversation: ConversationView
+    messages: list[MessageView]
+    truncated: bool
 
 
 class HealthView(BaseModel):

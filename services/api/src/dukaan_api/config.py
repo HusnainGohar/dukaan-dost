@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,21 @@ class Settings(BaseSettings):
     dev_admin_token: SecretStr = SecretStr("")
     dev_store_id: str = "demo-clothing"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    whatsapp_enabled: bool = False
+    whatsapp_app_secret: SecretStr = SecretStr("")
+    whatsapp_verify_token: SecretStr = SecretStr("")
+    whatsapp_access_token: SecretStr = SecretStr("")
+    whatsapp_phone_number_id: str = ""
+    whatsapp_business_account_id: str = ""
+    whatsapp_store_id: str = "demo-clothing"
+    whatsapp_graph_api_version: str = ""
+    whatsapp_reply_mode: str = "basic"
+    whatsapp_basic_reply: str = (
+        "Assalam o alaikum! Aap ka paigham mil gaya hai. "
+        "Yeh sirf connection test hai; AI abhi active nahi hai."
+    )
+    worker_max_attempts: int = Field(default=3, ge=1, le=5)
+    webhook_max_bytes: int = Field(default=262144, ge=1024, le=1048576)
 
     @model_validator(mode="after")
     def restrict_demo_access(self) -> Self:
@@ -25,4 +40,22 @@ class Settings(BaseSettings):
                 raise ValueError("DEV_ADMIN_TOKEN must contain at least 32 characters")
         if not self.dev_store_id.strip():
             raise ValueError("DEV_STORE_ID must not be empty")
+        if self.whatsapp_reply_mode not in {"basic", "n8n"}:
+            raise ValueError("WHATSAPP_REPLY_MODE must be basic or n8n")
+        if not 1 <= len(self.whatsapp_basic_reply.strip()) <= 4096:
+            raise ValueError("WHATSAPP_BASIC_REPLY must contain 1-4096 characters")
+        if self.whatsapp_enabled:
+            import re
+
+            if not all(
+                re.fullmatch(r"\d{1,32}", value)
+                for value in (self.whatsapp_phone_number_id, self.whatsapp_business_account_id)
+            ):
+                raise ValueError("Configure valid WhatsApp phone and business account IDs")
+            if not self.whatsapp_app_secret.get_secret_value():
+                raise ValueError("WHATSAPP_APP_SECRET is required")
+            if len(self.whatsapp_verify_token.get_secret_value()) < 32:
+                raise ValueError("WHATSAPP_VERIFY_TOKEN must contain at least 32 characters")
+            if not self.whatsapp_store_id.strip():
+                raise ValueError("WHATSAPP_STORE_ID is required")
         return self

@@ -1,8 +1,9 @@
-# WhatsApp setup - blocked, not connected
+# WhatsApp setup - adapter implemented, live verification blocked
 
-Version 0.0 prepares these requirements. No webhook handler, receiving-number
-mapping, outbound adapter or AI workflow is implemented yet. Reserved variable
-names do not establish a connection.
+Version 0.1 now implements the signed backend webhook, trusted account/number
+mapping, durable basic reply worker and seller inbox. These are locally tested,
+not a verified live connection. No AI workflow or embeddings exist yet. See the
+[channel module](modules/whatsapp-channel.md) for contracts and limitations.
 
 ## External account actions
 
@@ -24,13 +25,17 @@ names do not establish a connection.
 
 | Variable | Meaning |
 |---|---|
+| `WHATSAPP_ENABLED` | Default false; enables the adapter after required private fields validate |
+| `WHATSAPP_STORE_ID` | Server-controlled store for this receiving number; default `demo-clothing` |
 | `WHATSAPP_APP_SECRET` | Verify raw request signatures |
 | `WHATSAPP_VERIFY_TOKEN` | Validate the subscription verification challenge |
 | `WHATSAPP_ACCESS_TOKEN` | Server-side Graph API authorization |
 | `WHATSAPP_PHONE_NUMBER_ID` | Trusted receiving/sending business-number identifier |
 | `WHATSAPP_BUSINESS_ACCOUNT_ID` | Business account configuration |
 | `WHATSAPP_GRAPH_API_VERSION` | Explicit supported Graph API version |
-| `WHATSAPP_PUBLIC_WEBHOOK_URL` | Deployed HTTPS callback URL, once handler exists |
+| `WHATSAPP_PUBLIC_WEBHOOK_URL` | Deployed HTTPS callback URL used in Meta setup; not an automatic subscription |
+| `WHATSAPP_REPLY_MODE` | `basic` is operational; `n8n` is explicitly blocked, not an AI fallback |
+| `WORKER_MAX_ATTEMPTS` | 1-5, default 3; bounds retries for transient provider rejections |
 
 Store values only in an ignored local `.env`, deployment secret manager, or n8n
 credentials as appropriate. Never paste them in chat, browser code, logs, research
@@ -39,11 +44,38 @@ the development seller token.
 
 ## Safe integration sequence
 
-After 0.0 approval, implement a verified backend webhook adapter. Validate the
-GET challenge and POST HMAC signature over the exact raw bytes. Map the receiving
-number to the store in trusted configuration. Subscribe to message events,
-persist and deduplicate inbound messages, and acknowledge durable intake promptly.
-Status callbacks update delivery state only.
+1. Edit the ignored local `.env`/deployment secret configuration with the values
+   above. `WHATSAPP_VERIFY_TOKEN` must contain at least 32 characters; app secret,
+   sender/account IDs and store are validated when enabling the adapter.
+2. Stop/restart the API after changing settings; it does not hot-reload secrets.
+   Run migrations first, then start it without access logs:
+
+   ```powershell
+   .\.venv\Scripts\alembic -c services\api\alembic.ini upgrade head
+   .\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+   ```
+
+3. Route public HTTPS **only** to `/webhooks/whatsapp` (GET and POST). Do not
+   expose `/api`, `/docs`, the editor or the entire API through an unrestricted
+   tunnel. Disable/redact reverse-proxy query logging: verification URLs contain
+   the private verify token. The API access log is disabled above.
+4. Set Meta's callback URL to `https://<your-host>/webhooks/whatsapp`, enter the
+   matching verify token in Meta's UI, and subscribe to `messages`.
+   The handler returns the exact challenge and verifies POST HMAC over raw bytes.
+5. Start the separately configured worker:
+
+   ```powershell
+   .\.venv\Scripts\python -m dukaan_api.worker
+   ```
+
+   Or, after configuring credentials, use:
+   `docker compose --env-file .env -f infra\compose.yaml --profile whatsapp up --build -d`.
+   The normal profile leaves the worker off. Never publish interpolated
+   `docker compose config` output because it can contain secrets.
+6. Send a text from the permitted recipient to the test sender. Verify a
+   persisted inbound message, accepted send ID, delivery callback and actual
+   phone reply. The reply states that AI is inactive and this is a connection test.
+   Inspect Conversations in the seller dashboard; refresh it manually.
 
 Prove a basic inbound message and plain outbound reply with an allowed phone
 **before** inserting the n8n AI agent. Then add bounded history, approved tools,

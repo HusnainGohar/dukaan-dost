@@ -2,7 +2,7 @@
 
 | ID | Decision | Rationale / limitation |
 |---|---|---|
-| D001 | One monorepo, remote owned by HusnainGohar | Keep app, workflows and research versioned together; no remote publication authorized |
+| D001 | One monorepo, remote owned by HusnainGohar | Keep app, workflows and research versioned together; publication requires explicit authorization |
 | D002 | `main` base, `version/0.0` first | Reversible naming default; approval before merge and next branch, explicit authorization for commits/tags/push |
 | D003 | WhatsApp first, web = seller dashboard | Customer web channel is Version 0.5; internal harnesses are not WhatsApp |
 | D004 | FastAPI + SQLAlchemy + Alembic | Explicit models/migrations, typed API envelopes, importable `src` package |
@@ -16,6 +16,13 @@
 | D012 | Text research first; all initial cases draft | No held-out test results, review claims, novelty claims or fabricated scores |
 | D013 | Dependency versions pinned from package registries | Exact npm lock and Python runtime/dev locks; compatible Node >=22.12 and Python 3.13 tested locally |
 | D014 | Version 0.0 approval gate before 0.1 implementation | Respect requested branch flow instead of mixing both versions in one unapproved branch |
+| D015 | Approved 0.0 checkpoint `0d8ae33` on main; develop 0.1 separately | Local commit/incorporation and next branch explicitly authorized; no release tag or push |
+| D016 | Backend adapter verifies raw-body signatures and fixed account/number/store mapping | Customer text, contact profile names and client-selected IDs cannot select store context |
+| D017 | One global leased worker for the initial shop | Serializes durable jobs across restarts/processes; throughput is intentionally limited until measured scaling work |
+| D018 | Unknown outbound outcomes require manual review, not resend | Graph message sending has no supplied idempotency key; do not claim exactly-once remote delivery |
+| D019 | Stop free-form sends outside 24 hours; template sender not yet implemented | An explicit `APPROVED_TEMPLATE_REQUIRED` block is safer than a policy-violating fallback |
+| D020 | AI connection remains gated on basic real messaging | Local verified adapter tests do not satisfy the guide's required live-first sequence; model choice remains unevaluated |
+| D021 | Disable HTTP access logs for webhook deployment | Verification query strings can contain private verification tokens; edge proxy logs must also redact or omit them |
 
 ## Unresolved before relevant release
 

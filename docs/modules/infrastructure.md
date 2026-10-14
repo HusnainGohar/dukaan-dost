@@ -3,6 +3,7 @@
 ## Responsibility and entry points
 
 `infra/compose.yaml` wires the database, migration job, seed job, API and n8n.
+The opt-in `whatsapp` profile adds a separately configured durable reply worker.
 `Dockerfile.api` installs the pinned Python runtime and importable backend package,
 then runs as a non-root user. `infra/configure_local.py` exclusively creates a
 new ignored `.env` and generates distinct local keys without printing them.
@@ -22,6 +23,9 @@ database host; a SQLite fallback in the root `.env` does not replace it. See
 [setup](../setup.md) for password encoding and existing-volume caveats.
 Ports 5432/8000/5678 bind to loopback. This is not a production deployment:
 n8n's local HTTP cookie mode must change with a proper HTTPS production setup.
+The API container disables access logs because Meta's verification query includes
+a private token. Public ingress must forward only GET/POST `/webhooks/whatsapp`
+and disable or redact equivalent proxy logs.
 
 ## Workflow
 
