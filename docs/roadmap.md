@@ -30,6 +30,7 @@ the required evidence. Estimates in the supplied guide are proposals, not promis
 - [x] Separate delivery events, persisted history and leased global worker serialization (locally tested).
 - [x] Basic Roman Urdu connection-test reply, 24-hour free-form window block and bounded delivery retries.
 - [x] Visible failures, explicit uncertain-outcome handling and seller inbox takeover/resume.
+- [x] Webhook-only development gateway for a temporary no-domain tunnel (22 focused tests); live subscription/delivery verification pending.
 - [x] 72 API/repository checks and seven browser checks, migration/model consistency and production UI build.
 - [ ] Review development cases and compare LLM/embedding candidates.
 - [ ] Versioned store-scoped pgvector ingestion and retrieval.

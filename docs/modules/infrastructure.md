@@ -8,6 +8,11 @@ The opt-in `whatsapp` profile adds a separately configured durable reply worker.
 then runs as a non-root user. `infra/configure_local.py` exclusively creates a
 new ignored `.env` and generates distinct local keys without printing them.
 It refuses to overwrite any existing environment file.
+`services/api/src/dukaan_api/webhook_gateway.py` provides an optional loopback-only,
+exact-path proxy for a no-domain development tunnel; run it on port 8010 without
+access logs. It forwards only GET/POST `/webhooks/whatsapp` to the API on port 8000.
+Other paths/methods never reach the API. No provider secrets are needed by this
+proxy. See [WhatsApp setup](../whatsapp-setup.md) for tunnel lifecycle and checks.
 
 ## Startup and persisted state
 
@@ -39,6 +44,8 @@ Run `docker compose --env-file .env -f infra\compose.yaml config --quiet`,
 build/start, inspect service/job status, read `/health`, restart and verify a
 saved catalog edit. Import/execute the readiness workflow and record its result.
 Without Docker these checks remain blocked; file inspection is not runtime proof.
+`test_webhook_gateway.py` tests route/method isolation, raw request preservation,
+header filtering, request/response limits and explicit upstream failures.
 
 Before production add seller authentication, secret management, HTTPS-only webhook
 ingress, private editor access, least-privilege DB identities, backups/restore

@@ -77,6 +77,45 @@ the development seller token.
    phone reply. The reply states that AI is inactive and this is a connection test.
    Inspect Conversations in the seller dashboard; refresh it manually.
 
+### No-domain development tunnel
+
+Meta's current dashboard may show **Basic setup -> Step 1. Try it out** instead
+of **API Setup**. Use its test sender and **Manage phone number list** to verify
+your own recipient. Production setup and business verification are separate steps.
+The dashboard's "Message sent" notification does not prove phone delivery.
+
+For a temporary URL without a domain, install the official Windows connector from
+[Cloudflare downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/).
+Run the API above, then start the dedicated gateway in another root terminal:
+
+```powershell
+.\.venv\Scripts\uvicorn dukaan_api.webhook_gateway:app --host 127.0.0.1 --port 8010 --no-access-log
+```
+
+In a separate terminal, using the installed connector's actual executable path:
+
+```powershell
+cloudflared.exe tunnel --url http://127.0.0.1:8010
+```
+
+Do not point the tunnel at port 8000. The gateway accepts only GET/POST on the
+exact `/webhooks/whatsapp` path and forwards to the fixed loopback API. It
+preserves raw signed bytes/query strings, bounds request/response sizes, strips
+unneeded headers, rejects redirects and does not log request URLs or bodies.
+It does not replace the backend's signature, verification-token or tenant checks.
+Do not enable connector debug logs or interactive email authentication: Meta
+cannot complete an interactive login.
+
+Use `https://<generated-host>.trycloudflare.com/webhooks/whatsapp` as the callback,
+record it in `WHATSAPP_PUBLIC_WEBHOOK_URL`, and complete steps 4-6 above.
+Before subscribing, check the public `/api/store`, `/docs` and `/health` paths
+return 404. An unsigned webhook POST must be rejected, not acknowledged.
+The connector and gateway both need to stay running. Each tunnel restart changes
+the hostname and requires updating Meta's callback. This is a development-only
+service with no uptime guarantee, not a stable production deployment.
+
+See [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
 Prove a basic inbound message and plain outbound reply with an allowed phone
 **before** inserting the n8n AI agent. Then add bounded history, approved tools,
 retrieval, persisted replies and durable delivery. No fake transcripts count as

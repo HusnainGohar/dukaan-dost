@@ -13,6 +13,7 @@
 | Inbox UI | `apps/web/src/Inbox.tsx`; scoped detail/mode/job routes in `main.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Browser checks | `apps/web/playwright.config.ts`, `tests/seller.spec.ts`, `tests/serve_api.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Deployment | `infra/compose.yaml`, `infra/Dockerfile.api`, root `.env.example` | [Infrastructure](modules/infrastructure.md) |
+| Development webhook tunnel | `services/api/src/dukaan_api/webhook_gateway.py`, `services/api/tests/test_webhook_gateway.py` | [WhatsApp setup](whatsapp-setup.md) |
 | n8n | `workflows/n8n/foundation-health.json` | [Workflow instructions](../workflows/n8n/README.md) |
 | AI boundary | `ai/README.md` | [Architecture](architecture.md) |
 | Research | `research/validate.py`, `research/datasets/development.json`, `research/experiment_manifest.json` | [Protocol](../research/protocol.md) |
