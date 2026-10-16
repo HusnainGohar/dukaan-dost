@@ -41,6 +41,9 @@ from dukaan_api.schemas import (
     ProductCreate,
     ProductPatch,
     ProductView,
+    ShopCatalogPage,
+    ShopProductView,
+    ShopVariantView,
     StoreView,
     VariantPatch,
     VariantView,
@@ -140,6 +143,13 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     Db = Annotated[Session, Depends(session)]
     StoreId = Annotated[str, Depends(authorized_store)]
 
+    def storefront_store() -> str:
+        if not config.storefront_enabled:
+            raise HTTPException(503, "STOREFRONT_DISABLED")
+        return config.storefront_store_id
+
+    ShopId = Annotated[str, Depends(storefront_store)]
+
     def product_for_store(db: Session, store_id: str, product_id: str) -> Product:
         product = db.scalar(
             select(Product).where(Product.store_id == store_id, Product.id == product_id)
@@ -175,6 +185,38 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             raise HTTPException(404, "STORE_NOT_FOUND")
         return success(request, StoreView.model_validate(record))
 
+    def catalog_rows(
+        db: Session,
+        store_id: str,
+        q: str,
+        include_archived: bool,
+        limit: int,
+        offset: int,
+        match_words: bool = False,
+    ) -> tuple[list[Product], int]:
+        filters = [Product.store_id == store_id]
+        if not include_archived:
+            filters.append(Product.active.is_(True))
+        if q.strip():
+            terms = list(dict.fromkeys(q.split())) if match_words else [q.strip()]
+            for query in terms:
+                filters.append(
+                    or_(
+                        Product.title.icontains(query, autoescape=True),
+                        Product.description.icontains(query, autoescape=True),
+                        Product.variants.any(Variant.sku.icontains(query, autoescape=True)),
+                    )
+                )
+        total = db.scalar(select(func.count()).select_from(Product).where(*filters)) or 0
+        rows = db.scalars(
+            select(Product)
+            .where(*filters)
+            .order_by(Product.title, Product.id)
+            .offset(offset)
+            .limit(limit)
+        ).all()
+        return list(rows), total
+
     @app.get("/api/catalog/products", response_model=Envelope[CatalogPage])
     def products(
         request: Request,
@@ -185,26 +227,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         limit: int = Query(default=50, ge=1, le=100),
         offset: int = Query(default=0, ge=0),
     ):
-        filters = [Product.store_id == store_id]
-        if not include_archived:
-            filters.append(Product.active.is_(True))
-        if q.strip():
-            query = q.strip()
-            filters.append(
-                or_(
-                    Product.title.icontains(query, autoescape=True),
-                    Product.description.icontains(query, autoescape=True),
-                    Product.variants.any(Variant.sku.icontains(query, autoescape=True)),
-                )
-            )
-        total = db.scalar(select(func.count()).select_from(Product).where(*filters)) or 0
-        rows = db.scalars(
-            select(Product)
-            .where(*filters)
-            .order_by(Product.title, Product.id)
-            .offset(offset)
-            .limit(limit)
-        ).all()
+        rows, total = catalog_rows(db, store_id, q, include_archived, limit, offset)
         return success(
             request,
             CatalogPage(
@@ -214,6 +237,63 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
                 offset=offset,
             ),
         )
+
+    def shop_product_view(record: Product) -> ShopProductView:
+        return ShopProductView(
+            id=record.id,
+            title=record.title,
+            description=record.description,
+            category=record.category,
+            variants=[
+                ShopVariantView(
+                    id=variant.id,
+                    size=variant.size,
+                    color=variant.color,
+                    unit_price_minor=variant.unit_price_minor,
+                    available=variant.stock > 0,
+                )
+                for variant in record.variants
+            ],
+        )
+
+    @app.get("/api/shop/store", response_model=Envelope[StoreView])
+    def shop_store(request: Request, store_id: ShopId, db: Db):
+        record = db.get(Store, store_id)
+        if record is None:
+            raise HTTPException(404, "STORE_NOT_FOUND")
+        return success(request, StoreView.model_validate(record))
+
+    @app.get("/api/shop/products", response_model=Envelope[ShopCatalogPage])
+    def shop_products(
+        request: Request,
+        store_id: ShopId,
+        db: Db,
+        q: str = Query(default="", max_length=200),
+        limit: int = Query(default=9, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+    ):
+        rows, total = catalog_rows(db, store_id, q, False, limit, offset, match_words=True)
+        return success(
+            request,
+            ShopCatalogPage(
+                items=[shop_product_view(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            ),
+        )
+
+    @app.get("/api/shop/products/{product_id}", response_model=Envelope[ShopProductView])
+    def shop_product(request: Request, product_id: str, store_id: ShopId, db: Db):
+        record = product_for_store(db, store_id, product_id)
+        if not record.active:
+            raise HTTPException(404, "PRODUCT_NOT_FOUND")
+        return success(request, shop_product_view(record))
+
+    @app.get("/api/shop/policies", response_model=Envelope[list[PolicyView]])
+    def shop_policies(request: Request, store_id: ShopId, db: Db):
+        rows = db.scalars(select(Policy).where(Policy.store_id == store_id).order_by(Policy.id))
+        return success(request, [PolicyView.model_validate(row) for row in rows])
 
     @app.get("/api/catalog/products/{product_id}", response_model=Envelope[ProductView])
     def product(request: Request, product_id: str, store_id: StoreId, db: Db):

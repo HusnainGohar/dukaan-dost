@@ -1,24 +1,41 @@
+<img src="apps/web/public/brand/dukaan-dost.svg" alt="Dukaan Dost: a friendly shopfront in a chat bubble" width="88" height="88">
+
 # Dukaan Dost
 
-A WhatsApp-first Roman Urdu ecommerce assistant for Pakistani shops.
-Customers will ask questions on WhatsApp; sellers use a separate React dashboard.
-Website customer chat is deferred to Version 0.5.
+A Roman Urdu ecommerce assistant for Pakistani shops. Development now starts with
+a customer storefront alongside the seller dashboard; a shared web chatbot comes
+next, followed by COD checkout/private order tracking and WhatsApp integration.
+The existing real WhatsApp adapter is preserved for later integration; the
+offline simulator has been removed from the development plan and source.
+See the [visual identity guide](docs/branding.md) for the shared logo and usage.
 
 **Version 0.0: locally verified and approved as a checkpoint; external release acceptance pending.**
-**Current branch: Version 0.1, verified channel adapter and operational inbox in development.**
-Real WhatsApp and AI are not connected. No research results are claimed.
+**Current branch: Version 0.1, storefront-first local MVP in development.**
+Real signed WhatsApp inbound was observed, but outbound phone delivery is blocked
+by Meta's test-account restriction. AI is not connected. No research results are claimed.
 
 Implemented on the new branch: signed WhatsApp webhook/challenge handling, durable
 deduplicated intake, delivery-status processing, a bounded connection-test reply
 worker, and seller inbox/handover/recovery controls. Local tests do not establish
-that a phone received a message. AI/RAG integration remains gated until the basic
-real messaging check required by the guide is verified.
+that a phone received a message. User-approved decision D023 removes real WhatsApp
+delivery as a prerequisite for web AI development; channel acceptance stays separate.
+The user selected storefront verification before choosing an AI provider.
+
+The opt-in local [customer storefront](docs/modules/customer-storefront.md) at
+`/shop` browses the active catalog, product variants, exact prices, availability
+and policies without a seller token. The seller dashboard stays at `/`.
+Chat/AI, carts, checkout, orders and shipping are **not implemented** yet.
+
+The planned storefront chatbot will answer product and policy questions and,
+once orders exist, look up order/shipping status using an order number plus
+verified ownership. An order number alone must not expose private customer data.
+The same assistant and backend tools will later serve WhatsApp.
 
 ## Monorepo
 
 | Location | Responsibility |
 |---|---|
-| [apps/web](apps/web/) | React/TypeScript seller dashboard; customer web chat later |
+| [apps/web](apps/web/) | React/TypeScript customer storefront and private seller dashboard; shared chat next |
 | [services/api](services/api/) | FastAPI, authorization, catalog, persistence and migrations |
 | [workflows/n8n](workflows/n8n/) | Sanitized workflow definitions and setup |
 | [ai](ai/) | Shared AI contracts and future prompts/retrieval configuration |
@@ -37,6 +54,9 @@ Follow [setup](docs/setup.md) for either:
 The dashboard runs with `npm.cmd run dev` from `apps\web` after installing its
 locked dependencies. It connects to the API on port 8000 and requires your private
 development admin token. Never put a provider key in the browser.
+To browse the customer shop, enable `STOREFRONT_ENABLED=true` on the local API
+and open http://127.0.0.1:5173/shop. The public read-only shop is separately
+scoped by `STOREFRONT_STORE_ID`; seller access remains authenticated.
 
 See [WhatsApp setup](docs/whatsapp-setup.md) for the exact external prerequisites,
 [progress](docs/progress.md) for evidence and blockers, and

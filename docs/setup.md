@@ -68,7 +68,7 @@ the SQLAlchemy URL; use URL-safe local values or adjust Compose accordingly.
 
 ## Option B: local SQLite fallback (no Docker)
 
-This supports catalog development only. It does not test PostgreSQL, pgvector,
+This supports seller catalog and customer browsing development. It does not test PostgreSQL, pgvector,
 n8n or WhatsApp. Do not label it as an integrated deployment.
 
 ```powershell
@@ -98,6 +98,39 @@ a token of at least 32 characters and `APP_ENV=development` or `test`.
 Production mode refuses demo administration. Bind development services to loopback;
 do not expose the Vite server, API admin routes, database or n8n editor to the Internet.
 
+## Customer storefront (local read-only phase)
+
+Set these non-secret settings in your ignored root `.env`, or set them only in
+the API process before starting it:
+
+```powershell
+$env:STOREFRONT_ENABLED = "true"
+$env:STOREFRONT_STORE_ID = "demo-clothing"
+# Meta is not required for browsing; this changes only the current process.
+$env:WHATSAPP_ENABLED = "false"
+.\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Use the existing migrated/seeded database; do not reset it. Run the frontend
+normally and open http://127.0.0.1:5173/shop. The seller portal stays at
+http://127.0.0.1:5173/ and still requires its private token. Customer browsing
+needs no admin token. Compose forwards both storefront settings from the root
+environment; recreate the API service after changing its environment.
+
+This is an opt-in local storefront, not production authentication/deployment.
+AI chat, checkout and private order tracking are later phases under D023.
+See the [storefront guide](modules/customer-storefront.md).
+
+Focused verification:
+
+```powershell
+$env:WHATSAPP_ENABLED = "false"
+.\.venv\Scripts\python -m pytest services\api\tests\test_storefront.py services\api\tests\test_foundation.py -q
+Set-Location apps\web
+npm.cmd run build
+npm.cmd run test:e2e -- storefront.spec.ts seller.spec.ts
+```
+
 ## Upgrade the approved 0.0 checkout to 0.1 development
 
 Stop the API first, then run
@@ -115,6 +148,11 @@ Basic mode sends a clearly labeled connection-test response; it is not the agent
 Do not expose all API routes, the Vite server or n8n editor to get a webhook URL.
 
 ## Automated checks
+
+Develop through the customer storefront and seller portal. The chatbot is the
+next planned phase; the offline simulator and its launcher/tests have been
+removed. Retained signed-webhook/worker tests use fictional fixtures and injected
+transports, not a runnable simulator or proof of phone delivery.
 
 ```powershell
 .\.venv\Scripts\python -m pytest services\api\tests -q

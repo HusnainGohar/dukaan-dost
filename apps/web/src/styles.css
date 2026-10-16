@@ -21,7 +21,7 @@ h3 { font-size: 16px; margin-top: 25px; }
 .sidebar { display: flex; flex-direction: column; background: #123f34; color: #eaf3ed; padding: 30px 20px; }
 .brand { display: flex; align-items: center; gap: 12px; color: white; text-decoration: none; font-size: 21px; font-weight: 700; margin-bottom: 45px; }
 .brand small { display: block; font-size: 11px; font-weight: 400; color: #b2c8ba; }
-.brand-mark { border: 1px solid #78a286; border-radius: 11px; background: #235a46; padding: 6px 9px; letter-spacing: -2px; }
+.brand-mark { display: block; width: 48px; height: 48px; flex-shrink: 0; }
 .store-label, .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 1.8px; }
 .store-label { color: #9fbca9; }
 .store-name { font-size: 14px; margin: 8px 0 25px; }

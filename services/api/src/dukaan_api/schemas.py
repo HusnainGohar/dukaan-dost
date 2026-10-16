@@ -91,6 +91,29 @@ class CatalogPage(BaseModel):
     offset: int
 
 
+class ShopVariantView(BaseModel):
+    id: str
+    size: str
+    color: str
+    unit_price_minor: int
+    available: bool
+
+
+class ShopProductView(BaseModel):
+    id: str
+    title: str
+    description: str
+    category: str
+    variants: list[ShopVariantView]
+
+
+class ShopCatalogPage(BaseModel):
+    items: list[ShopProductView]
+    total: int
+    limit: int
+    offset: int
+
+
 class StoreView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str

@@ -10,6 +10,9 @@
 | Durable delivery | `services/api/src/dukaan_api/worker.py:Worker`, `delivery.py:WhatsAppSender` | [Channel](modules/whatsapp-channel.md) |
 | Channel checks | `services/api/tests/test_whatsapp.py`, `test_delivery.py` | [Channel](modules/whatsapp-channel.md) |
 | Seller UI | `apps/web/src/App.tsx`, `ProductEditor.tsx`, `api.ts`, `styles.css` | [Seller dashboard](modules/seller-dashboard.md) |
+| Shared branding | `apps/web/public/brand/dukaan-dost.svg`, `apps/web/src/Logo.tsx`, `apps/web/index.html` | [Visual identity](branding.md) |
+| Customer storefront | `apps/web/src/main.tsx`, `Storefront.tsx`, `storefront.css`; `/api/shop/*` in `services/api/src/dukaan_api/main.py`, `Shop*View` in `schemas.py` | [Customer storefront](modules/customer-storefront.md) |
+| Storefront checks | `services/api/tests/test_storefront.py`, `apps/web/tests/storefront.spec.ts` | [Customer storefront](modules/customer-storefront.md) |
 | Inbox UI | `apps/web/src/Inbox.tsx`; scoped detail/mode/job routes in `main.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Browser checks | `apps/web/playwright.config.ts`, `tests/seller.spec.ts`, `tests/serve_api.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Deployment | `infra/compose.yaml`, `infra/Dockerfile.api`, root `.env.example` | [Infrastructure](modules/infrastructure.md) |
@@ -18,6 +21,8 @@
 | AI boundary | `ai/README.md` | [Architecture](architecture.md) |
 | Research | `research/validate.py`, `research/datasets/development.json`, `research/experiment_manifest.json` | [Protocol](../research/protocol.md) |
 
-There are no AI, embedding, order or media-processing entry points yet.
-WhatsApp intake/delivery code exists but has no verified live connection. Do not
-infer live success from local test fixtures, reserved environment variables or UI.
+There are no customer chat, AI, embedding, order or media-processing entry points yet.
+The read-only storefront is the first phase of the user-approved revised local MVP.
+Real signed inbound intake was observed; outbound delivery remains blocked by
+Meta. Do not infer phone delivery from local tests or UI. Simulator source,
+launcher, tests and guide have been removed under D024; no active entry points remain.

@@ -8,6 +8,9 @@ authenticated JSON calls, exact decimal-to-minor-unit conversion and stock check
 desktop/mobile presentation. `Inbox.tsx` owns conversation details, delivery/job
 states, takeover/resume and manual recovery. Vite proxies `/api` and `/health`
 to localhost:8000. It deliberately does not proxy public webhook ingress.
+The dashboard remains at `/`; a separate customer storefront is at `/shop`.
+Its navigation link does not pass the seller token to the customer page.
+The header uses the shared `Logo.tsx`/SVG mark; see [visual identity](../branding.md).
 
 The seller enters a local token -> the app loads store/catalog/policies/
 conversations from real endpoints -> mutations call PATCH/POST -> data reloads
@@ -60,5 +63,6 @@ are test fixtures only, not a real Meta event or phone conversation.
 Run `npm.cmd run test:e2e` with 8000/5173 free. The current runner targets Windows
 and uses the root virtual environment. Adapt launcher paths explicitly for Linux CI.
 Add polling/events, inbox AI evidence and authenticated seller sessions in their
-scheduled releases; do not introduce a website customer chat ahead of 0.5.
+scheduled phases. Decision D023 advances the storefront and shared customer chat;
+the implemented storefront is currently read-only, without AI or order endpoints.
 Refresh does not yet poll other sellers' edits or resolve concurrent-edit conflicts.

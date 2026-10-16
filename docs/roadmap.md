@@ -22,15 +22,53 @@ the required evidence. Estimates in the supplied guide are proposals, not promis
 - [x] User approval for local checkpoint, authorized commit `0d8ae33`, and incorporation into `main`.
 - [ ] External acceptance, separately authorized release tag and demo evidence.
 
-## 0.1 - Live WhatsApp text + RAG (current branch, incomplete)
+## 0.1 - Storefront-first local MVP + shared assistant (revised current branch)
+
+The user approved a phased local single-shop MVP on 2026-10-17 and explicitly
+selected storefront implementation/verification before AI provider selection.
+Stay on `version/0.1`; this is not approval to merge or create another branch.
+
+### Revised delivery sequence
+
+1. Read-only customer storefront: active catalog, current variant prices and
+   availability, product details and shop policies, without seller credentials.
+2. Select/configure a server-side model; implement customer web conversations and
+   a channel-neutral assistant with trusted catalog tools, knowledge retrieval,
+   Roman Urdu replies, visible errors and seller handover. No scripted AI claims.
+3. Cart and COD checkout: fresh quote, explicit acceptance, transactional stock
+   handling, idempotent order confirmation, seller order management.
+4. Private customer order tracking through the storefront and chatbot: an order
+   number identifies the request, but backend ownership verification authorizes
+   access. Clearly distinguish seller-maintained demo shipping statuses from
+   live courier tracking. Order/shipping tools depend on implemented orders.
+5. Reuse the shared assistant through the existing WhatsApp adapter when Meta is
+   available, and separately verify real phone behavior.
+
+- [x] Local customer storefront browsing, product details, variant prices and availability.
+- [x] Original shared logo across customer/seller UI, favicon and README.
+- [x] Opt-in public read-only catalog/policy API, distinct from seller authorization.
+- [x] Verify storefront and seller regressions locally (118 API checks; 12 shared
+  browser checks at that checkpoint; build/lint/type checks).
+- [x] Remove simulator source, launcher, dedicated tests and guide under D024;
+  preserve real WhatsApp adapter for later shared-assistant integration.
+- [ ] Select/configure a model and implement shared customer web chat/AI.
+- [ ] Implement cart/COD checkout and private order tracking in subsequent phases.
+
+Real payments, courier integrations and production authentication/deployment are
+separate future milestones. The simulator is removed from the plan and source;
+the storefront is the customer development interface.
+
+### Existing channel work and remaining assistant work
 
 - [x] Create `version/0.1` from the approved checkpoint on `main`.
-- [ ] Verify basic messaging before adding AI.
+- [ ] Verify real WhatsApp messaging before accepting that channel (not a web AI prerequisite).
 - [x] Signed webhook, trusted receiving-number/account mapping, durable intake and deduplication (locally tested).
 - [x] Separate delivery events, persisted history and leased global worker serialization (locally tested).
 - [x] Basic Roman Urdu connection-test reply, 24-hour free-form window block and bounded delivery retries.
 - [x] Visible failures, explicit uncertain-outcome handling and seller inbox takeover/resume.
 - [x] Webhook-only development gateway for a temporary no-domain tunnel (22 focused tests); live subscription/delivery verification pending.
+- [x] Offline simulator removed under D024; historical local test evidence is
+  retained in progress only, not current product functionality.
 - [x] 72 API/repository checks and seven browser checks, migration/model consistency and production UI build.
 - [ ] Review development cases and compare LLM/embedding candidates.
 - [ ] Versioned store-scoped pgvector ingestion and retrieval.
@@ -43,10 +81,11 @@ the required evidence. Estimates in the supplied guide are proposals, not promis
 
 ## Later
 
-- **0.2:** WhatsApp COD carts, fresh quotes, explicit confirmation, idempotent
-  transactional orders, live seller dashboard and handover controls.
+- **0.2:** Reassess after the revised local MVP; reuse web COD/order rules for
+  WhatsApp with channel-specific confirmation and delivery checks.
 - **0.3:** Private WhatsApp images, vision observations, product clarification,
   owned order lookup and retention.
 - **0.4:** Reliability/restore checks, frozen research artifact and measured A-D comparisons.
-- **0.5:** Website customer chatbot using the same backend and conversation engine.
+- **0.5:** Original website-chat milestone moved into the revised 0.1 local MVP;
+  remaining scope to be reassessed, not silently assigned to a new version.
 - **1.0:** Authenticated multi-shop pilot, onboarding, licensing, costs and support.

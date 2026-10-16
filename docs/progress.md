@@ -15,6 +15,106 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
+## Simulator retired; storefront chatbot plan confirmed (17 October 2026)
+
+The user explicitly requested removing the simulator. Removed its Python/HTML
+implementation, API tests, Playwright configuration/spec/fixture, operation guide,
+package-data declaration and simulator-only Alembic URL override. Removed active
+setup/code-map/branding references and stopped its attached loopback process.
+Ignored historical local database/token files are not deleted or read; `.local/`
+remains ignored to keep them out of Git. Earlier test counts below are historical
+checkpoint evidence, not the current suite or retained simulator functionality.
+
+D024 confirms the storefront chatbot as the customer development interface:
+product/policy questions first, followed by private order/shipping lookup once
+orders are implemented. Customers may supply an order number; the backend must
+also verify ownership before disclosing private information. The exact identity
+verification flow remains a future implementation decision.
+
+The real WhatsApp signature adapter, durable worker, delivery handling, seller
+inbox and their tests remain for later integration with the same shared assistant
+after Meta delivery is resolved. No AI provider is selected, no chatbot/order
+endpoint is implemented, and this removal does not claim those features exist.
+No commit, push, merge or version-branch change is authorized.
+
+Verified after removal: **105 API/repository checks passed** (118 minus the 13
+removed simulator cases), including retained signed-channel/worker and storefront
+coverage. Ruff lint/format, frontend TypeScript/Vite build and diff checks passed.
+Playwright discovery lists only **13 customer/seller tests in two files**, with
+no simulator test/config remaining; those browser tests were not rerun because UI
+behavior is unchanged by this removal. Ports 8020/8021 have no listeners. The
+existing storefront/API processes on 5173/8000 were left running.
+
+## Storefront-first local MVP (17 October 2026)
+
+Historical evidence in this section includes the simulator before its removal
+under D024 above.
+
+### Shared project logo
+
+Created original emerald/cream/gold artwork: a smiling shopfront inside a chat
+bubble with a gold sparkle. The SVG master is in
+`apps/web/public/brand/dukaan-dost.svg`; `Logo.tsx` reuses it in the seller header
+and customer header/footer. The same asset is the browser favicon, offline
+simulator header/favicon and README mark. No CDN, font or image package is needed.
+The [visual identity guide](branding.md) documents source, palette, accessibility
+and reuse. Previously exported slide/PDF artifacts were not regenerated.
+
+Verified: frontend build, explicit browser-test TypeScript, SVG XML parsing and
+diff whitespace checks passed. **13 customer/seller browser tests** passed,
+including image decoding, favicon references and desktop/mobile overflow.
+**Two simulator browser tests** passed with the rebuilt asset and actual static
+mount. No backend behavior changed; the preceding 118 backend checks were not
+rerun for branding. No commit, push, merge or new branch was made.
+
+The user requested a customer ecommerce site and chatbot alongside the admin
+portal, developing shared AI functionality there while Meta is blocked, then
+integrating WhatsApp. They approved a **phased local single-shop MVP** and
+explicitly selected **storefront implementation/verification before AI provider
+selection**. D023 supersedes the original web-chat deferral and Meta-first gate
+for web AI development. Continue on `version/0.1`; no merge, new branch, commit
+or push was authorized in this continuation.
+
+Implemented in this phase:
+
+- `/shop` customer storefront, retaining `/` seller portal and its authentication.
+- Anonymous read-only `/api/shop/*`, opt-in with `STOREFRONT_ENABLED`, independently
+  scoped by server-owned `STOREFRONT_STORE_ID`. No browser-selected tenant.
+- Active product search/pagination, linked details, size/color selection, exact
+  two-decimal PKR prices, current availability and source policy accordions.
+  Customer variants omit SKU and exact stock counts.
+- Explicit loading/error/retry and planned-feature labels, responsive layout and
+  illustrations marked as illustrations. Refresh reflects seller edits and keeps
+  the selected variant when it remains present.
+- Fixed shared currency presentation to retain paisa on browsers whose PKR
+  currency default uses zero decimal digits. Seller phrase-search behavior is
+  preserved; customer search matches every word as a literal substring.
+- Existing WhatsApp and simulator work/data preserved, not deleted or reset.
+
+Actually verified:
+
+| Check | Evidence |
+|---|---|
+| API/repository regression | **118 passed**, including 11 storefront cases |
+| Customer + seller browser suite | **12 passed** (five new storefront checks and seven seller regressions) |
+| Retained simulator browser suite | **2 passed** against the rebuilt UI |
+| Build/type checks | Strict frontend TypeScript + Vite build and explicit new Playwright test TypeScript passed |
+| Backend hygiene | Ruff lint/format and `git diff --check` passed |
+| Running local services | API health reports SQLite; 17 active customer products; `/shop` and seller root HTTP 200; shop opened for visual inspection |
+
+The first browser pass exposed phrase-search expectations and browser PKR rounding;
+both were corrected and the combined suite rerun successfully. SQLite and local
+browser results do **not** establish PostgreSQL/pgvector, n8n, model inference,
+real orders, courier events or WhatsApp success.
+
+Still **not implemented**: customer chat/sessions, shared AI engine, model/provider
+selection, RAG/embeddings, n8n agent, cart, quote/checkout, order management, private
+tracking or live courier integration. No mock assistant or fake checkout was
+introduced. Next phase is explicit server-side AI provider configuration and
+shared web-chat implementation; later phases add transactional COD and private
+tracking. See [storefront guide](modules/customer-storefront.md) and
+[revised roadmap](roadmap.md).
+
 ## Version 0.1 channel milestone
 
 ### Live setup in progress (15 October 2026)
@@ -113,6 +213,27 @@ details, rather than ask community members to unlock the account.
 
 Implemented:
 
+- User-authorized pre-simulator checkpoint `f763aeb` committed and pushed to
+  `origin/version/0.1`; upstream synchronized before new development began.
+  No merge, tag or new version branch was created.
+- Offline WhatsApp simulator: separate loopback console and built seller
+  dashboard, isolated persistent SQLite/token, signed in-process webhook events,
+  real worker ticks and fake send outcomes. It ignores private root/process
+  settings, retains previous attempts and offers explicit synthetic callbacks.
+  Normal API startup does not expose simulator routes. Meta, phone delivery,
+  AI/RAG and n8n acceptance remain blocked/unverified. This implementation and
+  its operation guide were subsequently removed under D024.
+- Simulator verification: **107 API/repository tests passed**, including
+  **13 simulator checks**; **two dedicated Chromium browser tests passed**,
+  covering signed intake/replay, synthetic delivery in the real seller inbox,
+  mobile controls and uncertain outcomes without resend. Ruff check/format,
+  seller TypeScript/build, explicit simulator browser-test type checking and
+  diff checks passed. Initialization/restart tests preserve history/token while
+  ignoring deliberately invalid private configuration. The persistent launcher
+  was started on loopback 8020; health, console and built seller pages returned
+  HTTP 200. The earlier seven general seller browser checks were not rerun.
+  Simulator changes were never committed and were subsequently removed under D024.
+
 - Raw-body HMAC verification, subscription challenge and fixed trusted
   business-account/number/store mapping. Disabled/incomplete setup fails closed.
 - Atomic persisted intake, provider-ID deduplication, concurrent replay handling,
@@ -140,9 +261,9 @@ Verified locally in this continuation:
 
 The HTTP sender is tested with an injected fake transport; it has not called Meta.
 The basic Roman Urdu response explicitly says AI is inactive and is not a product
-or policy answer. No model, embeddings, n8n agent or RAG is implemented. The guide
-requires basic real inbound/outbound verification before connecting AI; that next
-integration gate is blocked by the private external setup listed below.
+or policy answer. No model, embeddings, n8n agent or RAG is implemented. This
+milestone originally required basic real inbound/outbound before AI; D023 later
+removed that prerequisite for web AI while preserving WhatsApp acceptance.
 
 ## Implemented
 

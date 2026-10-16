@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { api, message } from "./api";
 import type { CatalogPage, Policy, Store } from "./api";
 import ConversationInbox from "./Inbox";
+import Logo from "./Logo";
 import ProductEditor, { NewProduct, ProductSummary } from "./ProductEditor";
 
 type Page = "Catalog" | "Conversations" | "Orders" | "Store policies";
@@ -73,10 +74,11 @@ export default function App() {
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <a href="/" className="brand"><span className="brand-mark">dd</span>
+        <a href="/" className="brand"><Logo />
           <span>Dukaan Dost<small>Seller workspace</small></span></a>
         <div className="store-label">YOUR STORE</div>
         <div className="store-name">{store?.name ?? "Development workspace"}</div>
+        <a className="shop-link" href="/shop">View customer storefront &gt;</a>
         <nav aria-label="Main navigation">
           {(["Catalog", "Conversations", "Orders", "Store policies"] satisfies Page[]).map((item) =>
             <button key={item} className={page === item ? "nav-active" : ""}
@@ -84,8 +86,8 @@ export default function App() {
               {item}<span aria-hidden="true">{item === "Catalog" ? "+" : ">"}</span>
             </button>)}
         </nav>
-        <div className="sidebar-note"><span className="status-dot" /> WhatsApp first
-          <p>Verified intake and delivery tools. Real phone setup is still required.</p></div>
+        <div className="sidebar-note"><span className="status-dot" /> Storefront-first development
+          <p>Customer browsing is separate from seller access. AI is next; WhatsApp delivery remains blocked.</p></div>
         <small className="version">VERSION 0.1 / IN DEVELOPMENT</small>
       </aside>
 

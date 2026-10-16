@@ -32,9 +32,11 @@ Each request receives a server-generated UUID and `X-Request-ID`; responses are
 | `POST /api/whatsapp/jobs/{id}/action` | Controlled retry or close, unknown-outcome acknowledgement required |
 
 See `/docs` and `/openapi.json` on the running API for success/input schemas.
-All `/api` routes require a development bearer token. The public signed channel
-routes are documented in the [channel module](whatsapp-channel.md); no browser
-customer chat, order or AI tool endpoint exists.
+Seller `/api` routes require a development bearer token. The separately opt-in
+`/api/shop/*` read-only routes use server-configured customer store scope without
+seller credentials; see [customer storefront](customer-storefront.md).
+Public signed channel routes are documented in the [channel module](whatsapp-channel.md).
+No browser customer chat, order or AI tool endpoint exists.
 
 ## Data flow and invariants
 
@@ -66,7 +68,8 @@ retain their supplied stock. Existing products/policies are never overwritten.
 ## Configuration and errors
 
 `DATABASE_URL`, `APP_ENV`, `DEV_ADMIN_ENABLED`, `DEV_ADMIN_TOKEN`, `DEV_STORE_ID`,
-`CORS_ORIGINS`; see [setup](../setup.md). Production refuses the demo access path.
+`CORS_ORIGINS`, `STOREFRONT_ENABLED`, `STOREFRONT_STORE_ID`; see [setup](../setup.md).
+Production refuses both the demo access path and enabling this local storefront.
 Responses: 401 `UNAUTHORIZED`; 404 missing store/product/variant; 422 `INVALID_INPUT`;
 409 `CONSTRAINT_CONFLICT`; 503 unconfigured seller auth, migration/extension
 readiness or `DATABASE_UNAVAILABLE`. Failures log status/code/request ID, not private

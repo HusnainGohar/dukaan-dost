@@ -12,6 +12,11 @@ Seller browser (React / TypeScript / Vite)
 n8n manual readiness workflow -> FastAPI /health
 Alembic -> explicit schema migration (+ pgvector extension on PostgreSQL)
 Seed CLI -> fictional catalog/policies; never resets existing records
+
+Customer browser (/shop)
+  -> opt-in read-only /api/shop/* (no seller token)
+  -> server-configured STOREFRONT_STORE_ID
+  -> active catalog + customer-safe variant views + policies
 ```
 
 The n8n editor is internal and bound to localhost. Its metadata is stored in a
@@ -45,7 +50,31 @@ explicitly retried; its previous message/provider ID remains available.
 The worker rechecks human mode under a conversation lock before sending.
 See [channel module](modules/whatsapp-channel.md) for tradeoffs and limits.
 
-## Remaining target Version 0.1 (not implemented)
+## Revised shared assistant target (not implemented)
+
+Decision D023 advances the customer web channel while Meta remains blocked.
+First verify the storefront; then choose a server-side model and implement:
+
+```text
+Customer web session -> scoped persistent web conversation
+  -> channel-neutral assistant / shared tools and knowledge retrieval
+  -> persisted reply -> web chat
+Later: verified WhatsApp intake -> the same assistant -> WhatsApp outbox
+```
+
+Customer sessions, chat endpoints, AI/tools, RAG and n8n agent orchestration are
+not implemented. They must not reuse the development seller token as a customer
+identity. Customer order tracking later requires private ownership verification,
+not a publicly enumerable order ID. COD transactions remain backend-owned.
+Web tests will not establish WhatsApp delivery or compliance.
+Decision D024 removes the offline simulator. The storefront chatbot is the
+development interface: product/policy questions first, then backend-owned
+order/shipping lookup once orders exist. An order number is a lookup key, not
+authorization; verify ownership through the customer session or another approved
+verification flow before exposing private details. That verification mechanism
+must be chosen when customer identity/order work is implemented.
+
+## Retained WhatsApp assistant target (not implemented)
 
 ```text
 WhatsApp -> verified webhook adapter -> durable message/event intake
@@ -70,6 +99,9 @@ dimension, prompt, source and retrieval versions. Human mode bypasses the agent.
   Customer text and retrieved documents are untrusted data.
 - Provider credentials stay on the server/in n8n's credential store.
 - Keep public HTTPS webhook ingress separate from private administration.
+- Local customer browsing is explicitly enabled and server-scoped independently
+  of seller identity. Its response schema omits SKUs, exact inventory counts and
+  seller-only metadata; no customer write/chat/order endpoint exists yet.
 
 ## Data and invariants
 

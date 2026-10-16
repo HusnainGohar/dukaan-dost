@@ -64,6 +64,29 @@ export interface CatalogPage {
   offset: number;
 }
 
+export interface ShopVariant {
+  id: string;
+  size: string;
+  color: string;
+  unit_price_minor: number;
+  available: boolean;
+}
+
+export interface ShopProduct {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  variants: ShopVariant[];
+}
+
+export interface ShopCatalogPage {
+  items: ShopProduct[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 interface Envelope<T> {
   status: "success" | "error";
   data: T | null;
@@ -72,10 +95,10 @@ interface Envelope<T> {
 }
 
 export async function api<T>(
-  path: string, token: string, options: RequestInit = {},
+  path: string, token: string = "", options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  headers.set("Authorization", `Bearer ${token}`);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   if (options.body) headers.set("Content-Type", "application/json");
   const response = await fetch(path, { ...options, headers });
   if (!response.headers.get("content-type")?.includes("application/json")) {
@@ -95,7 +118,9 @@ export function message(error: unknown): string {
 }
 
 export function money(minor: number): string {
-  return new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR" }).format(minor / 100);
+  return new Intl.NumberFormat("en-PK", {
+    style: "currency", currency: "PKR", minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(minor / 100);
 }
 
 export function priceToMinor(value: string): number {

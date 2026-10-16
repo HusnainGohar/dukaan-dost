@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     dev_admin_enabled: bool = False
     dev_admin_token: SecretStr = SecretStr("")
     dev_store_id: str = "demo-clothing"
+    storefront_enabled: bool = False
+    storefront_store_id: str = "demo-clothing"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     whatsapp_enabled: bool = False
     whatsapp_app_secret: SecretStr = SecretStr("")
@@ -40,6 +42,10 @@ class Settings(BaseSettings):
                 raise ValueError("DEV_ADMIN_TOKEN must contain at least 32 characters")
         if not self.dev_store_id.strip():
             raise ValueError("DEV_STORE_ID must not be empty")
+        if not self.storefront_store_id.strip():
+            raise ValueError("STOREFRONT_STORE_ID must not be empty")
+        if self.storefront_enabled and self.app_env == "production":
+            raise ValueError("The local storefront is not permitted in production")
         if self.whatsapp_reply_mode not in {"basic", "n8n"}:
             raise ValueError("WHATSAPP_REPLY_MODE must be basic or n8n")
         if not 1 <= len(self.whatsapp_basic_reply.strip()) <= 4096:

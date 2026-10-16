@@ -21,6 +21,7 @@ command.upgrade(Config(str(root / "services" / "api" / "alembic.ini")), "head")
 seed(os.environ["DATABASE_URL"], root / "data" / "demo")
 settings = Settings(
     _env_file=None,
+    storefront_enabled=True,
     whatsapp_enabled=True,
     whatsapp_app_secret="browser-fixture-app-secret",
     whatsapp_verify_token="browser-fixture-verify-token-000000000",

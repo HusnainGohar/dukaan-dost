@@ -2,12 +2,18 @@
 
 ## State and responsibility
 
-Version 0.1 channel milestone: implemented and locally tested, **not connected
-to a real WhatsApp phone**. `whatsapp.py` verifies/normalizes intake,
+Version 0.1 channel milestone: implemented and locally tested. Real signed inbound
+was observed, but **outbound phone delivery remains blocked by Meta**.
+`whatsapp.py` verifies/normalizes intake,
 `worker.py:Worker` processes durable jobs, and `delivery.py:WhatsAppSender` calls
 the official Graph messages endpoint. `main.py` exposes store-scoped seller inbox
 and recovery APIs. No n8n agent, embeddings, RAG or AI replies are implemented.
 Basic text explicitly identifies itself as a connection test.
+
+Development now targets the storefront chatbot and shared backend assistant
+(planned, not implemented). D024 removes the offline simulator. This real adapter,
+worker and delivery tests remain for later WhatsApp integration and separate
+phone acceptance once Meta permits delivery.
 
 ## Public contracts
 

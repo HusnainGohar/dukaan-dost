@@ -116,8 +116,10 @@ service with no uptime guarantee, not a stable production deployment.
 
 See [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
 
-Prove a basic inbound message and plain outbound reply with an allowed phone
-**before** inserting the n8n AI agent. Then add bounded history, approved tools,
+For this channel, prove a basic inbound message and plain outbound reply with an
+allowed phone **before** switching its worker to the shared AI agent. Decision
+D023 permits developing that assistant through web chat independently of Meta.
+Then add bounded history, approved tools,
 retrieval, persisted replies and durable delivery. No fake transcripts count as
 proof. Unsupported media must be explicitly handled until Version 0.3.
 
