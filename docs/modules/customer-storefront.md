@@ -4,7 +4,9 @@
 
 Decision D023 advances a phased local single-shop MVP instead of waiting for Meta.
 The user selected building/verifying the storefront before choosing an AI provider.
-This first phase is **read-only browsing**, not a finished commerce or chat system.
+Browsing remains read-only; the subsequent opt-in [local chatbot](storefront-chat.md)
+adds private conversations, product/policy answers and seller handover. This is
+not a finished commerce system.
 
 - `apps/web/src/main.tsx` renders `Storefront.tsx` at `/shop` or `/shop/`.
   Other existing paths retain the seller application; its root remains `/`.
@@ -35,7 +37,8 @@ Enabling the local storefront in production is rejected at configuration time.
 Public variants expose ID, size, color, integer unit price and boolean availability.
 They omit SKU and exact stock count. No seller token, inbox or customer data is
 needed or returned. Existing seller writes and conversation APIs stay authenticated.
-There are no public mutation, cart, chat or order routes in this phase.
+Catalog/policy routes remain read-only. Separate token-scoped chat writes are
+documented in the [chatbot guide](storefront-chat.md); cart/order routes do not exist.
 
 Customer search matches every whitespace-separated term against literal
 title/description/SKU substrings, allowing "black kurta" to find "Black Cotton
@@ -51,8 +54,9 @@ retrieval or AI. Seller phrase-search behavior is unchanged.
   exists. Loading/errors hide previous facts; failures show a request ID and Retry.
 - Availability is a point-in-time read, not a stock reservation or live push.
 - Policy accordions display the actual fictional source text, not AI summaries.
-- Cart/COD, order tracking and Roman Urdu AI are visibly marked as not enabled;
-  there are no pretend purchasing or chat controls.
+- Cart/COD and order tracking are visibly marked as not enabled. The real chat
+  panel reports when server-side chat is disabled or inference fails; it does not
+  pretend that orders exist.
 
 ## Running and verification
 
@@ -69,9 +73,10 @@ failures/retry and mobile overflow. Run it with the existing seller suite.
 
 ## Next phases (not implemented)
 
-1. Choose/configure a server-side AI provider and evaluate Roman Urdu cases.
-2. Persist customer web sessions/conversations and integrate a shared assistant
-   with catalog tools, grounded knowledge retrieval, n8n orchestration and takeover.
+1. Evaluate the implemented local Qwen assistant against reviewed Roman Urdu cases;
+   engineering selection is not research selection.
+2. Extend direct catalog/policy tools with versioned knowledge retrieval and n8n
+   orchestration. Sessions, local AI and takeover are implemented in the chat slice.
 3. Add cart, fresh quote, explicit COD confirmation and transactional orders.
 4. Add private owned-order lookup and seller-maintained shipping statuses; real
    courier integration needs separate credentials, scope and acceptance.

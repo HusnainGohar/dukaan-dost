@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { api, message, money } from "./api";
 import type { Policy, ShopCatalogPage, ShopProduct, Store } from "./api";
 import Logo from "./Logo";
+import Chat from "./Chat";
 import "./storefront.css";
 
 function ProductArt({ category }: { category: string }) {
@@ -165,10 +166,11 @@ export default function Storefront() {
         </>}
       </section>
       <aside className="shop-assistant-plan">
-        <span className="tag warning">NEXT PHASE · NOT ACTIVE</span>
+        <span className="tag">LOCAL CHAT · DEVELOPMENT</span>
         <h2>A shop assistant that speaks your language.</h2>
-        <p>Roman Urdu chat is next. It will use the same shop facts for product questions and policies.
-          There is no AI chat, checkout or order tracking in this browsing milestone.</p>
+        <p>Ask about products and policies through the local assistant below.
+          Cart, checkout and order tracking are not enabled. Model errors are shown, not replaced by fake replies.</p>
+        <Chat />
       </aside>
       <section id="shop-policies" aria-label="Shop policies">
         <p className="eyebrow">GOOD TO KNOW</p><h2>Shop policies</h2>

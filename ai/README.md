@@ -1,10 +1,12 @@
-# AI boundary - reserved for Version 0.1
+# AI boundary - local Version 0.1 assistant
 
-No model, embedding index or AI conversation exists in the current channel milestone.
-The 0.0 checkpoint is approved; 0.1 verified intake/basic delivery code is locally
-tested. Basic mode is an explicitly labeled connection test, not an AI fallback.
-Decision D023 advances web chat/AI development independently of Meta. The user
-selected storefront verification first, followed by explicit AI provider selection.
+The storefront now has an opt-in local Ollama/Qwen assistant under D025, following
+storefront verification under D023. Executable shared code is in the installed
+API package's `assistant.py`; `web_chat.py` owns the web adapter/persistence.
+The user selected `qwen3:1.7b` as an engineering starting point and authorized its
+download. This is not a research-final model choice or benchmark result.
+See the [chatbot guide](../docs/modules/storefront-chat.md) for exact behavior.
+WhatsApp basic mode remains a connection test, not AI or an AI failure fallback.
 WhatsApp delivery acceptance remains blocked and must be verified separately.
 Under D024, the offline simulator is removed. Build one assistant for storefront
 chat first, then expose the same capabilities through the retained WhatsApp adapter.
@@ -14,10 +16,12 @@ Use this area for shared versioned prompts, response schemas, retrieval settings
 and later vision configuration. Keep executable shared Python code in an installed
 package when introduced; do not duplicate backend business rules in n8n or scripts.
 
-Before selecting providers, review the draft development cases and compare Roman
+Before research model selection, review the draft development cases and compare Roman
 Urdu understanding, valid tool calls, retrieval quality, latency and actual cost.
 Record model identifiers, embedding dimensions and prompt versions. Query and
-document embeddings must use the same compatible model/index version.
+document embeddings must use the same compatible model/index version. No embedding
+index, pgvector retrieval or n8n agent is implemented. Current policy/product
+lookup is direct and server-scoped; generated replies can still hallucinate.
 
 Required agent rules:
 

@@ -118,7 +118,8 @@ needs no admin token. Compose forwards both storefront settings from the root
 environment; recreate the API service after changing its environment.
 
 This is an opt-in local storefront, not production authentication/deployment.
-AI chat, checkout and private order tracking are later phases under D023.
+Local AI chat is an additional opt-in slice under D025; checkout and private order
+tracking remain later phases.
 See the [storefront guide](modules/customer-storefront.md).
 
 Focused verification:
@@ -131,6 +132,50 @@ npm.cmd run build
 npm.cmd run test:e2e -- storefront.spec.ts seller.spec.ts
 ```
 
+## Local Ollama chat
+
+Install the official [Ollama runtime](https://ollama.com/download/windows), then
+download the user-selected small engineering model:
+
+```powershell
+ollama pull qwen3:1.7b
+ollama list
+```
+
+Keep Ollama on its default host loopback endpoint `127.0.0.1:11434`. No paid key,
+external model URL or browser provider credential is needed. `qwen3:1.7b` is not a
+research winner; actual inference is distinct from fixture-based test success.
+
+Stop the API before migrating, preserve the database and existing private `.env`,
+then restart with process-local settings:
+
+```powershell
+$env:WHATSAPP_ENABLED = "false"
+.\.venv\Scripts\alembic -c services\api\alembic.ini upgrade head
+$env:STOREFRONT_ENABLED = "true"
+$env:CHAT_ENABLED = "true"
+$env:OLLAMA_MODEL = "qwen3:1.7b"
+$env:CHAT_MODEL_TIMEOUT = "180"
+.\.venv\Scripts\uvicorn dukaan_api.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Start Vite normally and open `/shop` -> Ask Dukaan Dost. Test product names,
+price/availability, exchange policy and shopkeeper handover. Tracking questions
+must report that orders/tracking are not enabled. The first CPU response may be
+slow; errors remain visible, and Retry same message preserves its UUID/inbound.
+Use New chat after expiry or the 40-turn limit. Sessions are private anonymous
+capabilities, **not** verified customer/order identities. Do not share personal data.
+
+Seller `/` -> Conversations -> Website conversation -> Take over -> reply.
+Customer Refresh chat retrieves the manual reply; neither side polls. Model
+download/inference errors must not be represented as successful answers.
+`GET /api/shop/chat/status` reports configuration only, not readiness.
+
+Compose explicitly disables chat: its container loopback cannot access host
+Ollama. Use the host API path above; do not expose Ollama or enable Docker chat
+without implementing an explicit supported network configuration. See the
+[chatbot guide](modules/storefront-chat.md) for limits, cancellation and privacy.
+
 ## Upgrade the approved 0.0 checkout to 0.1 development
 
 Stop the API first, then run
@@ -138,6 +183,8 @@ Stop the API first, then run
 Migration `0002_whatsapp` preserves the catalog and adds channel jobs, delivery
 events, a worker lease and outbound reply provenance. Existing `.env` files do
 not need WhatsApp values for catalog development: the adapter defaults to disabled.
+Migration `0003_web_chat` adds private sessions and idempotent turns, including
+evidence/model/prompt metadata, without resetting the catalog or channel history.
 Do not regenerate or overwrite existing local secrets.
 
 Follow [WhatsApp setup](whatsapp-setup.md) when the Meta test sender and HTTPS
@@ -149,12 +196,13 @@ Do not expose all API routes, the Vite server or n8n editor to get a webhook URL
 
 ## Automated checks
 
-Develop through the customer storefront and seller portal. The chatbot is the
-next planned phase; the offline simulator and its launcher/tests have been
+Develop through the customer storefront/chatbot and seller portal. The offline
+simulator and its launcher/tests have been
 removed. Retained signed-webhook/worker tests use fictional fixtures and injected
 transports, not a runnable simulator or proof of phone delivery.
 
 ```powershell
+$env:WHATSAPP_ENABLED = "false"
 .\.venv\Scripts\python -m pytest services\api\tests -q
 .\.venv\Scripts\ruff check --config services\api\pyproject.toml services\api apps\web\tests\serve_api.py infra\configure_local.py research\validate.py
 .\.venv\Scripts\ruff format --check --config services\api\pyproject.toml services\api apps\web\tests\serve_api.py infra\configure_local.py research\validate.py
@@ -165,7 +213,10 @@ npm.cmd run test:e2e
 ```
 
 Browser tests start their own API, fresh migrated/seeded SQLite database, and Vite
-server. Stop your local services on 8000/5173 first; tests intentionally refuse
+server. Chat tests explicitly inject a labelled model fixture, never the real
+Ollama provider; test success is not inference or Roman Urdu quality evidence.
+The browser suite does not require a model download. Its servers
+need ports 8000/5173 free: stop your local services first; tests intentionally refuse
 to reuse an existing service. If Chromium is missing, run
 `npx.cmd playwright install chromium` and retry. Ignored browser fixture databases
 and failure artifacts live under `apps/web/test-results`.

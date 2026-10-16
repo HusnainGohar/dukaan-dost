@@ -14,7 +14,7 @@ Alembic -> explicit schema migration (+ pgvector extension on PostgreSQL)
 Seed CLI -> fictional catalog/policies; never resets existing records
 
 Customer browser (/shop)
-  -> opt-in read-only /api/shop/* (no seller token)
+  -> opt-in read-only catalog/policy /api/shop/* (no seller token)
   -> server-configured STOREFRONT_STORE_ID
   -> active catalog + customer-safe variant views + policies
 ```
@@ -50,21 +50,24 @@ explicitly retried; its previous message/provider ID remains available.
 The worker rechecks human mode under a conversation lock before sending.
 See [channel module](modules/whatsapp-channel.md) for tradeoffs and limits.
 
-## Revised shared assistant target (not implemented)
+## Implemented local shared assistant slice
 
 Decision D023 advances the customer web channel while Meta remains blocked.
-First verify the storefront; then choose a server-side model and implement:
+D025 selects local Ollama/Qwen after storefront verification:
 
 ```text
-Customer web session -> scoped persistent web conversation
-  -> channel-neutral assistant / shared tools and knowledge retrieval
-  -> persisted reply -> web chat
-Later: verified WhatsApp intake -> the same assistant -> WhatsApp outbox
+Private anonymous tab capability -> scoped persistent web conversation/turn UUID
+  -> local Qwen structured planner -> backend product/policy facts
+  -> local Qwen structured reply -> persisted evidence/model/prompt metadata
+  -> final takeover/cancellation check -> web chat
+Seller takeover -> cancel unfinished web turns -> authenticated manual web reply
+Later: vector RAG / n8n agent; WhatsApp -> shared assistant -> WhatsApp outbox
 ```
 
-Customer sessions, chat endpoints, AI/tools, RAG and n8n agent orchestration are
-not implemented. They must not reuse the development seller token as a customer
-identity. Customer order tracking later requires private ownership verification,
+Customer sessions, chat endpoints, direct AI read tools and seller replies are
+implemented; vector RAG and n8n agent orchestration are not. Web chat uses a
+24-hour capability, not the development seller token or verified customer identity.
+Customer order tracking later requires private ownership verification,
 not a publicly enumerable order ID. COD transactions remain backend-owned.
 Web tests will not establish WhatsApp delivery or compliance.
 Decision D024 removes the offline simulator. The storefront chatbot is the
@@ -73,6 +76,11 @@ order/shipping lookup once orders exist. An order number is a lookup key, not
 authorization; verify ownership through the customer session or another approved
 verification flow before exposing private details. That verification mechanism
 must be chosen when customer identity/order work is implemented.
+The planner cannot choose the store or mutate business records. Selected active
+products/topics are validated against trusted scope; output schema validation
+does not guarantee factual correctness. Errors do not generate fake fallback
+answers. See [storefront chatbot](modules/storefront-chat.md) for bounds,
+retry/lease recovery and the distinction between automated fixtures and inference.
 
 ## Retained WhatsApp assistant target (not implemented)
 
@@ -101,19 +109,22 @@ dimension, prompt, source and retrieval versions. Human mode bypasses the agent.
 - Keep public HTTPS webhook ingress separate from private administration.
 - Local customer browsing is explicitly enabled and server-scoped independently
   of seller identity. Its response schema omits SKUs, exact inventory counts and
-  seller-only metadata; no customer write/chat/order endpoint exists yet.
+  seller-only metadata. Separate capability-scoped chat writes cannot change
+  catalog data; no customer order endpoint exists yet.
 
 ## Data and invariants
 
 Foundation: stores, products, variants, policies, customers, conversations, messages.
 Migration `0002_whatsapp` adds durable WhatsApp jobs, status events, a seeded worker
 lease, and a reply-to link retaining the provenance of repeated delivery attempts.
+Migration `0003_web_chat` adds hashed capability sessions and persistent UUID turns
+with processing/complete/failed/cancelled states and source/model/prompt metadata.
 Amounts are integer PKR minor units (100 minor units = PKR 1), never floats.
 SKUs are unique per store. Prices and stock cannot be negative. Products may be
 archived; live variant lookup excludes archived products. Channel provider IDs
 have a store/channel uniqueness constraint in preparation for intake deduplication.
-Actual intake and the basic text worker now use these constraints; model memory
-or AI context loading has not been implemented by persisting history alone.
+Actual intake and the basic text worker use these constraints. The web assistant
+loads the last eight messages explicitly; storing history is not unlimited model memory.
 
 Future migrations add multi-number mappings, knowledge chunks, tool audit,
 carts, quotes, order snapshots and media. Avoid migrating unimplemented
@@ -123,6 +134,6 @@ commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
 
 Foundation edits are committed transactionally and duplicate create requests
 that violate constraints roll back completely. No order flow exists yet.
-Production seller authentication, TLS, tenant provisioning, model orchestration
+Production seller authentication, TLS, tenant provisioning, n8n model orchestration
 and retention automation remain future work. Local SQLite does not prove
 PostgreSQL locking, pgvector retrieval, or cross-process reliability.

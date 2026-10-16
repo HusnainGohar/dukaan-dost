@@ -202,3 +202,46 @@ class WorkerLease(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     owner: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[int] = mapped_column(Integer)
+
+
+class WebSession(Base):
+    __tablename__ = "web_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "conversation_id"],
+            ["conversations.store_id", "conversations.id"],
+            name="fk_web_session_conversation",
+        ),
+    )
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(64))
+    conversation_id: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[int] = mapped_column(Integer)
+    busy_until: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WebTurn(Base):
+    __tablename__ = "web_turns"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "conversation_id"],
+            ["conversations.store_id", "conversations.id"],
+            name="fk_web_turn_conversation",
+        ),
+        UniqueConstraint("conversation_id", "request_id", name="uq_web_turn_request"),
+        CheckConstraint(
+            "state IN ('processing','complete','failed','cancelled')", name="ck_web_turn_state"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(64))
+    conversation_id: Mapped[str] = mapped_column(String(64), index=True)
+    request_id: Mapped[str] = mapped_column(String(36))
+    inbound_message_id: Mapped[str] = mapped_column(ForeignKey("messages.id"))
+    state: Mapped[str] = mapped_column(String(20))
+    error_code: Mapped[str | None] = mapped_column(String(80))
+    evidence_json: Mapped[str] = mapped_column(Text, default="[]")
+    model_name: Mapped[str] = mapped_column(String(100))
+    prompt_version: Mapped[str] = mapped_column(String(60))

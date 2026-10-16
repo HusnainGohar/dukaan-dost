@@ -14,7 +14,7 @@ test("shared logo renders on customer and seller surfaces with a local favicon",
     for (const path of ["/shop", "/"]) {
       await page.goto(path);
       const marks = page.locator("img.brand-mark");
-      await expect(marks).toHaveCount(path === "/shop" ? 2 : 1);
+      await expect(marks).toHaveCount(path === "/shop" ? 3 : 1);
       for (const mark of await marks.all()) {
         await expect(mark).toHaveAttribute("src", "/brand/dukaan-dost.svg");
         await expect(mark).toHaveAttribute("alt", "");
@@ -117,8 +117,8 @@ test("storefront and variant details fit mobile with honest planned-feature labe
   for (const path of ["/shop", "/shop?product=classic-black-kurta"]) {
     await page.goto(path);
     await expect(page.getByRole("button", { name: "Refresh catalog" })).toBeEnabled();
-    await expect(page.getByText("NEXT PHASE · NOT ACTIVE")).toBeVisible();
-    await expect(page.getByText(/There is no AI chat, checkout or order tracking/)).toBeVisible();
+    await expect(page.getByText("LOCAL CHAT · DEVELOPMENT")).toBeVisible();
+    await expect(page.getByText(/Cart, checkout and order tracking are not enabled/)).toBeVisible();
     expect(await page.evaluate(() =>
       document.documentElement.scrollWidth > document.documentElement.clientWidth,
     )).toBe(false);

@@ -3,8 +3,8 @@
 # Dukaan Dost
 
 A Roman Urdu ecommerce assistant for Pakistani shops. Development now starts with
-a customer storefront alongside the seller dashboard; a shared web chatbot comes
-next, followed by COD checkout/private order tracking and WhatsApp integration.
+a customer storefront and local AI chatbot alongside the seller dashboard,
+followed by COD checkout/private order tracking and WhatsApp integration.
 The existing real WhatsApp adapter is preserved for later integration; the
 offline simulator has been removed from the development plan and source.
 See the [visual identity guide](docs/branding.md) for the shared logo and usage.
@@ -12,22 +12,27 @@ See the [visual identity guide](docs/branding.md) for the shared logo and usage.
 **Version 0.0: locally verified and approved as a checkpoint; external release acceptance pending.**
 **Current branch: Version 0.1, storefront-first local MVP in development.**
 Real signed WhatsApp inbound was observed, but outbound phone delivery is blocked
-by Meta's test-account restriction. AI is not connected. No research results are claimed.
+by Meta's test-account restriction. Experimental opt-in web chat uses local Ollama/Qwen;
+see [progress](docs/progress.md) for actual inference evidence. No research results are claimed.
+The small model's Roman Urdu policy-answer quality is not accepted; a larger
+user-approved 4B candidate download failed with a DNS error and remains pending.
 
 Implemented on the new branch: signed WhatsApp webhook/challenge handling, durable
 deduplicated intake, delivery-status processing, a bounded connection-test reply
 worker, and seller inbox/handover/recovery controls. Local tests do not establish
 that a phone received a message. User-approved decision D023 removes real WhatsApp
 delivery as a prerequisite for web AI development; channel acceptance stays separate.
-The user selected storefront verification before choosing an AI provider.
+After storefront verification, the user selected local Ollama with `qwen3:1.7b`
+as an engineering starting point, not a research benchmark winner.
 
 The opt-in local [customer storefront](docs/modules/customer-storefront.md) at
 `/shop` browses the active catalog, product variants, exact prices, availability
 and policies without a seller token. The seller dashboard stays at `/`.
-Chat/AI, carts, checkout, orders and shipping are **not implemented** yet.
+The opt-in [chatbot](docs/modules/storefront-chat.md) answers product/policy
+questions, persists private tab sessions and supports seller takeover/replies.
+Carts, checkout, orders and shipping are **not implemented** yet.
 
-The planned storefront chatbot will answer product and policy questions and,
-once orders exist, look up order/shipping status using an order number plus
+Once orders exist, the chatbot will look up order/shipping status using an order number plus
 verified ownership. An order number alone must not expose private customer data.
 The same assistant and backend tools will later serve WhatsApp.
 
@@ -35,10 +40,10 @@ The same assistant and backend tools will later serve WhatsApp.
 
 | Location | Responsibility |
 |---|---|
-| [apps/web](apps/web/) | React/TypeScript customer storefront and private seller dashboard; shared chat next |
+| [apps/web](apps/web/) | React/TypeScript customer storefront, chat and private seller dashboard |
 | [services/api](services/api/) | FastAPI, authorization, catalog, persistence and migrations |
 | [workflows/n8n](workflows/n8n/) | Sanitized workflow definitions and setup |
-| [ai](ai/) | Shared AI contracts and future prompts/retrieval configuration |
+| [ai](ai/) | Shared AI boundary and research/retrieval direction |
 | [research](research/) | Protocol, draft development cases and reproducibility manifests |
 | [infra](infra/) | Docker and deployment configuration |
 | [data/demo](data/demo/) | Fictional catalogs and policies |

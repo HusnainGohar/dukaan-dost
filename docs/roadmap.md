@@ -51,7 +51,11 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
   browser checks at that checkpoint; build/lint/type checks).
 - [x] Remove simulator source, launcher, dedicated tests and guide under D024;
   preserve real WhatsApp adapter for later shared-assistant integration.
-- [ ] Select/configure a model and implement shared customer web chat/AI.
+- [x] Select local Ollama/Qwen engineering model and implement opt-in private web
+  sessions, schema-bound planner/replies, direct product/policy tools and seller replies.
+- [x] Persist exact retries, cancelled takeover generations and source/model/prompt metadata.
+- [ ] Complete reviewed Roman Urdu evaluation, vector RAG and n8n assistant integration;
+  local engineering model selection is not a research comparison.
 - [ ] Implement cart/COD checkout and private order tracking in subsequent phases.
 
 Real payments, courier integrations and production authentication/deployment are
@@ -73,7 +77,8 @@ the storefront is the customer development interface.
 - [ ] Review development cases and compare LLM/embedding candidates.
 - [ ] Versioned store-scoped pgvector ingestion and retrieval.
 - [ ] n8n agent with catalog, variant, knowledge and handover tools.
-- [ ] Roman Urdu responses, requested language switching, clarification and human path.
+- [ ] Accept Roman Urdu responses/language switching on reviewed cases; local
+  prompts, explicit clarification and web human path are implemented, not benchmarked.
 - [x] Durable text-reply/outbox jobs, bounded retry and recovery; accepted/send/delivery states distinguished.
 - [ ] Approved template sending, AI evidence display and end-to-end n8n agent integration.
 - [ ] Real phone acceptance: context, live stock changes, replay, isolation and failure recovery.

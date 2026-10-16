@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     dev_store_id: str = "demo-clothing"
     storefront_enabled: bool = False
     storefront_store_id: str = "demo-clothing"
+    chat_enabled: bool = False
+    ollama_model: str = "qwen3:1.7b"
+    chat_model_timeout: int = Field(default=180, ge=5, le=240)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     whatsapp_enabled: bool = False
     whatsapp_app_secret: SecretStr = SecretStr("")
@@ -46,6 +49,10 @@ class Settings(BaseSettings):
             raise ValueError("STOREFRONT_STORE_ID must not be empty")
         if self.storefront_enabled and self.app_env == "production":
             raise ValueError("The local storefront is not permitted in production")
+        if self.chat_enabled and (not self.storefront_enabled or self.app_env == "production"):
+            raise ValueError("Chat requires the local storefront outside production")
+        if not self.ollama_model.strip() or len(self.ollama_model) > 100:
+            raise ValueError("OLLAMA_MODEL must contain 1-100 characters")
         if self.whatsapp_reply_mode not in {"basic", "n8n"}:
             raise ValueError("WHATSAPP_REPLY_MODE must be basic or n8n")
         if not 1 <= len(self.whatsapp_basic_reply.strip()) <= 4096:

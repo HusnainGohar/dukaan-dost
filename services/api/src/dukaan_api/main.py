@@ -3,6 +3,7 @@ import secrets
 import time
 from collections.abc import Generator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
 
@@ -11,11 +12,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import Engine, func, or_, select, text
+from sqlalchemy import Engine, func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
+from dukaan_api.assistant import Ollama
 from dukaan_api.config import Settings
 from dukaan_api.db import make_engine
 from dukaan_api.models import (
@@ -26,6 +28,7 @@ from dukaan_api.models import (
     Product,
     Store,
     Variant,
+    WebTurn,
     WhatsAppJob,
 )
 from dukaan_api.schemas import (
@@ -48,6 +51,8 @@ from dukaan_api.schemas import (
     VariantPatch,
     VariantView,
 )
+from dukaan_api.web_chat import SellerReply
+from dukaan_api.web_chat import router as chat_router
 from dukaan_api.whatsapp import delivery_status
 from dukaan_api.whatsapp import router as whatsapp_router
 from dukaan_api.worker import write_lock
@@ -72,11 +77,13 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
 
     app = FastAPI(title="Dukaan Dost", version="0.1.0-dev", lifespan=lifespan)
     app.include_router(whatsapp_router(config, database))
+    app.state.chat_model = Ollama(config)
+    app.include_router(chat_router(config, database))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Chat-Token"],
         expose_headers=["X-Request-ID"],
     )
 
@@ -163,7 +170,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0002_whatsapp":
+        if revision != "0003_web_chat":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":
@@ -443,8 +450,54 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         record = scoped_conversation(db, store_id, conversation_id, lock=True)
         record.mode = payload.mode
         record.state = "human_mode" if payload.mode == "human" else "browsing"
+        if record.channel == "web" and payload.mode == "human":
+            db.execute(
+                update(WebTurn)
+                .where(
+                    WebTurn.store_id == store_id,
+                    WebTurn.conversation_id == conversation_id,
+                    WebTurn.state.in_(["processing", "failed"]),
+                )
+                .values(state="cancelled", error_code=None)
+            )
         db.commit()
         return success(request, ConversationView.model_validate(record))
+
+    @app.post("/api/conversations/{conversation_id}/reply", response_model=Envelope[dict[str, str]])
+    def seller_reply(
+        request: Request, conversation_id: str, payload: SellerReply, store_id: StoreId, db: Db
+    ):
+        write_lock(db)
+        conversation = scoped_conversation(db, store_id, conversation_id, lock=True)
+        if conversation.channel != "web":
+            raise HTTPException(409, "WEB_REPLY_ONLY")
+        if conversation.mode != "human":
+            raise HTTPException(409, "TAKE_OVER_FIRST")
+        identifier = f"seller.{conversation.id}.{payload.request_id}"
+        existing = db.scalar(
+            select(Message).where(
+                Message.store_id == store_id,
+                Message.channel == "web",
+                Message.provider_message_id == identifier,
+            )
+        )
+        if existing is not None:
+            if existing.text != payload.text:
+                raise HTTPException(409, "CHAT_REQUEST_CONFLICT")
+            return success(request, {"message_id": existing.id})
+        reply = Message(
+            id=str(uuid4()),
+            store_id=store_id,
+            conversation_id=conversation_id,
+            channel="web",
+            provider_message_id=identifier,
+            direction="outbound",
+            text=payload.text,
+            received_at=datetime.now(UTC),
+        )
+        db.add(reply)
+        db.commit()
+        return success(request, {"message_id": reply.id})
 
     @app.post("/api/whatsapp/jobs/{job_id}/action", response_model=Envelope[dict[str, str]])
     def job_action(request: Request, job_id: int, payload: JobAction, store_id: StoreId, db: Db):

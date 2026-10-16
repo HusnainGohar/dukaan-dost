@@ -28,6 +28,8 @@ services:
       DEV_STORE_ID: ${DEV_STORE_ID:-demo-clothing}
       STOREFRONT_ENABLED: ${STOREFRONT_ENABLED:-false}
       STOREFRONT_STORE_ID: ${STOREFRONT_STORE_ID:-demo-clothing}
+      # Local Ollama binds host loopback; chat is currently supported by host API only.
+      CHAT_ENABLED: "false"
       WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
       WHATSAPP_STORE_ID: ${WHATSAPP_STORE_ID:-demo-clothing}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}

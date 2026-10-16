@@ -13,6 +13,9 @@
 | Shared branding | `apps/web/public/brand/dukaan-dost.svg`, `apps/web/src/Logo.tsx`, `apps/web/index.html` | [Visual identity](branding.md) |
 | Customer storefront | `apps/web/src/main.tsx`, `Storefront.tsx`, `storefront.css`; `/api/shop/*` in `services/api/src/dukaan_api/main.py`, `Shop*View` in `schemas.py` | [Customer storefront](modules/customer-storefront.md) |
 | Storefront checks | `services/api/tests/test_storefront.py`, `apps/web/tests/storefront.spec.ts` | [Customer storefront](modules/customer-storefront.md) |
+| Storefront chat | `apps/web/src/Chat.tsx`, `services/api/src/dukaan_api/web_chat.py`; `WebSession`/`WebTurn` in `models.py`, migration `0003_web_chat.py` | [Storefront chatbot](modules/storefront-chat.md) |
+| Local shared assistant | `services/api/src/dukaan_api/assistant.py:respond`, `Ollama`, `Plan`, `Answer` | [Storefront chatbot](modules/storefront-chat.md) |
+| Chat checks | `services/api/tests/test_web_chat.py`, `apps/web/tests/web-chat.spec.ts`; labelled model fixture in `tests/serve_api.py` | [Storefront chatbot](modules/storefront-chat.md) |
 | Inbox UI | `apps/web/src/Inbox.tsx`; scoped detail/mode/job routes in `main.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Browser checks | `apps/web/playwright.config.ts`, `tests/seller.spec.ts`, `tests/serve_api.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Deployment | `infra/compose.yaml`, `infra/Dockerfile.api`, root `.env.example` | [Infrastructure](modules/infrastructure.md) |
@@ -21,8 +24,9 @@
 | AI boundary | `ai/README.md` | [Architecture](architecture.md) |
 | Research | `research/validate.py`, `research/datasets/development.json`, `research/experiment_manifest.json` | [Protocol](../research/protocol.md) |
 
-There are no customer chat, AI, embedding, order or media-processing entry points yet.
-The read-only storefront is the first phase of the user-approved revised local MVP.
+There are no embedding, order or media-processing entry points yet. Chat uses
+direct catalog/policy lookup, not vector RAG or an n8n agent. The storefront and
+opt-in local chatbot are the first phases of the revised local MVP.
 Real signed inbound intake was observed; outbound delivery remains blocked by
 Meta. Do not infer phone delivery from local tests or UI. Simulator source,
 launcher, tests and guide have been removed under D024; no active entry points remain.

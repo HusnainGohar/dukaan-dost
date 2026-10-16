@@ -35,7 +35,11 @@ The server, not the browser, selects the store.
   Explicitly retry a confirmed failed job or close it without resending.
   Unknown delivery requires an acknowledgement before closure and cannot be
   retried automatically. Mode remains human until explicitly resumed.
-- AI evidence and model/tool calls are not present because AI is not connected.
+- Website conversations support manual seller replies in human mode. One reply
+  composer is shown per conversation; request UUIDs prevent duplicate retries.
+  Takeover cancels unfinished web generations, including across a quick resume.
+  Customer chat shows source references/model metadata; the seller inbox does not
+  yet display the tool/evidence audit.
 - Orders is explicitly a planned 0.2 shell with no mock orders or sales numbers.
 - Policies show real fictional store content and source IDs.
 
@@ -48,7 +52,8 @@ stale catalog views until retry. The UI is development-only, not production logi
 No model or third-party asset/CDN dependency is needed.
 
 React, React DOM, Vite, TypeScript and Playwright versions are locked. Node 22.12+
-is required by the selected Vite/plugin versions. See [setup](../setup.md).
+is required by the selected Vite/plugin versions. Local customer AI additionally
+requires Ollama, not the seller catalog UI. See [setup](../setup.md).
 
 ## Verification and extension
 
@@ -64,5 +69,6 @@ Run `npm.cmd run test:e2e` with 8000/5173 free. The current runner targets Windo
 and uses the root virtual environment. Adapt launcher paths explicitly for Linux CI.
 Add polling/events, inbox AI evidence and authenticated seller sessions in their
 scheduled phases. Decision D023 advances the storefront and shared customer chat;
-the implemented storefront is currently read-only, without AI or order endpoints.
+catalog browsing remains read-only, while [local chat](storefront-chat.md) is
+implemented with product/policy tools. Orders remain unimplemented.
 Refresh does not yet poll other sellers' edits or resolve concurrent-edit conflicts.

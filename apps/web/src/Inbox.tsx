@@ -2,6 +2,30 @@ import { useCallback, useEffect, useState } from "react";
 import { api, message } from "./api";
 import type { Conversation, Inbox, InboxMessage } from "./api";
 
+function WebReply({ token, conversationId, onChange }: {
+  token: string; conversationId: string; onChange: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [pending, setPending] = useState<{ text: string; request_id: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return <form className="stack" onSubmit={(event) => {
+    event.preventDefault();
+    const payload = pending ?? { text: text.trim(), request_id: crypto.randomUUID() };
+    setPending(payload); setBusy(true); setError("");
+    void api(`/api/conversations/${conversationId}/reply`, token, {
+      method: "POST", body: JSON.stringify(payload),
+    }).then(() => { setText(""); setPending(null); onChange(); })
+      .catch((failure: unknown) => setError(message(failure)))
+      .finally(() => setBusy(false));
+  }}>
+    <label>Reply to website customer<textarea required maxLength={2000} value={text}
+      disabled={busy || pending !== null} onChange={(event) => setText(event.target.value)} /></label>
+    <button disabled={busy || !text.trim()}>{pending ? "Retry seller reply" : "Send seller reply"}</button>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
 function Recovery({ item, token, onChange }: {
   item: InboxMessage; token: string; onChange: () => void;
 }) {
@@ -106,7 +130,7 @@ export default function ConversationInbox({ token }: { token: string }) {
       </div>
       {!busy && !error && conversations.length === 0 && <div className="panel empty">
         <h3>No conversations yet</h3>
-        <p>No sample chats are presented as live messages. Configure the verified WhatsApp adapter first.</p>
+        <p>No sample chats are presented as live messages. Start a storefront chat or configure the verified WhatsApp adapter.</p>
       </div>}
       {!error && conversations.length > 0 && <div className="catalog-layout">
         <div className="product-list">
@@ -114,7 +138,7 @@ export default function ConversationInbox({ token }: { token: string }) {
             className={`product-card ${selected === conversation.id ? "selected" : ""}`}
             onClick={() => { setInbox(null); setSelected(conversation.id); }}
             aria-pressed={selected === conversation.id}>
-            <span className="product-copy"><strong>WhatsApp / {conversation.id.slice(0, 8)}</strong>
+            <span className="product-copy"><strong>{conversation.channel === "web" ? "Website" : "WhatsApp"} / {conversation.id.slice(0, 8)}</strong>
               <small>{conversation.state}</small></span>
             <span className={`tag ${conversation.mode === "human" ? "warning" : ""}`}>
               {conversation.mode === "human" ? "Human support" : "Bot mode"}</span>
@@ -144,6 +168,9 @@ export default function ConversationInbox({ token }: { token: string }) {
                 <Recovery item={item} token={token} onChange={refresh} />}
             </article>)}
           </div>
+          {inbox.conversation.channel === "web" && inbox.conversation.mode === "human" &&
+            <WebReply key={inbox.conversation.id} token={token}
+              conversationId={inbox.conversation.id} onChange={refresh} />}
         </section> : <section className="panel empty"><h2>Select a conversation</h2>
           <p>Inspect messages, delivery outcomes and recoverable processing failures.</p></section>}
       </div>}

@@ -11,7 +11,7 @@
 | D007 | Integer PKR minor units | Preserve exact values in the database, JSON and UI parsing |
 | D008 | Fictional 18-product shop plus isolation fixture | Includes similar black kurtas, zero-stock sizes and an archived item; no real customer data |
 | D009 | Seed inserts missing records, never resets edits | Safe to rerun/restart; fixture revisions need explicit migrations or new test databases |
-| D010 | No model/provider selection yet | A small reviewed development comparison must precede the decision; no model keys required for 0.0 |
+| D010 | Research model/provider selection pending; local engineering choice in D025 | A reviewed comparison must precede research selection; no model keys required for 0.0 |
 | D011 | n8n uses separate local metadata persistence | No access to application tables by default; its editor stays localhost-only |
 | D012 | Text research first; all initial cases draft | No held-out test results, review claims, novelty claims or fabricated scores |
 | D013 | Dependency versions pinned from package registries | Exact npm lock and Python runtime/dev locks; compatible Node >=22.12 and Python 3.13 tested locally |
@@ -26,12 +26,13 @@
 | D022 | Historical isolated offline simulator decision, retired by D024 | Originally tested transport without Meta; its source, dedicated tests and guide are now removed |
 | D023 | User-approved storefront-first phased local MVP (2026-10-17) | First build/verify a read-only single-shop storefront alongside the seller portal; choose the AI provider next, then implement shared web chat/AI, COD checkout and private order tracking in subsequent phases. Meta delivery no longer gates web AI. Preserve real WhatsApp work, never treat web tests as WhatsApp acceptance. Simulator retention superseded by D024. No production payments, courier integration, merge or new branch authorized |
 | D024 | Remove offline simulator; develop the shared assistant through storefront chat (2026-10-17) | User explicitly removed the simulator from scope. Delete its implementation, launcher, tests, guide and package wiring; stop its process, preserve ignored local history/token without reading them. Planned chat covers product/policy questions and private order/shipping lookup with order number plus backend-verified ownership. Retain the real WhatsApp adapter for later integration once Meta permits delivery. AI provider selection and order implementation remain pending |
+| D025 | User-selected local Ollama/Qwen engineering chatbot (2026-10-17) | Small-model download authorized; start with `qwen3:1.7b`, no paid provider/key. After real policy-language failures, the user explicitly authorized downloading/testing `qwen3:4b`; that candidate is not yet accepted. Host-loopback inference, private anonymous tab sessions, schema-validated planning and replies, backend-owned read-only catalog/policy tools, persisted retry/cancellation and seller replies. No embedding/RAG/n8n-agent or order completion claimed. Actual inference evidence is separate from injected-model automated tests; this is not the final research model selection |
 
 ## Unresolved before relevant release
 
 - WhatsApp business assets, permitted recipient, public HTTPS host and supported
   Graph API version; production versus test app strategy.
-- LLM/embedding providers, embedding dimensions, reviewed aliases and thresholds.
+- Research LLM/embedding comparison, embedding dimensions, reviewed aliases and thresholds.
 - Production seller authentication, deployment region, data retention and privacy notice.
 - Commercial n8n license/credential model and first consenting pilot shop.
 

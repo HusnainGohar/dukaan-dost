@@ -15,7 +15,75 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
+## Local storefront chatbot (17 October 2026)
+
+The user asked to continue pending Version 0.1 work rather than merge/rescope.
+After storefront verification, they selected local Ollama with a small Qwen model
+and explicitly authorized the download. D025 records `qwen3:1.7b` as an engineering
+starting point, not a research winner. The first model download failed with a
+blob-host DNS error; a resumed retry succeeded. No paid provider/key was used.
+
+Implemented:
+
+- Opt-in storefront chat with private 24-hour anonymous tab capabilities; only
+  token hashes persist. Customer sessions are not verified order identities.
+- Persistent inbound/turn records, UUID idempotency, exact failure retry after
+  reload/restart, per-session processing leases and a 40-turn session boundary.
+- Channel-neutral structured planner -> trusted in-store product/policy reads ->
+  grounded reply through real host-loopback Ollama. Stored source references,
+  model configuration and prompt version; explicit unsupported-order responses.
+- Seller website conversation takeover/resume and idempotent manual replies.
+  Takeover cancels unfinished web turns even if resumed before inference finishes.
+  No WhatsApp manual sender or shared-assistant wiring was silently added.
+- Visible model/tool/context errors, bounded history and inputs, privacy/AI warnings,
+  source links and distinct seller attribution. No fake success fallback.
+- Migration `0003_web_chat` applied to the existing local SQLite database without
+  resetting catalog edits/channel history. Compose explicitly keeps chat off;
+  container access to host Ollama is not implemented.
+
+Verification: the full 132-case backend suite and Ruff lint/format were rerun
+successfully after the final prompt revision, before publishing this checkpoint.
+Browser/build checks below preceded the prompt-only revisions.
+
+| Check | Evidence |
+|---|---|
+| API/repository regression | **132 passed**, including chat/session/restart/lease/boundary/takeover cases |
+| Customer + seller browser suite | **15 passed**, including two chat tests using an explicitly labelled injected model |
+| Build/type checks | Strict TypeScript/Vite build and explicit browser-test TypeScript passed |
+| Hygiene/research manifest | Ruff lint/format and the 36-case draft development manifest validation passed; no experiment results |
+| Local persistence | API health reports SQLite ready after migration; model installed and host storefront responds |
+
+The first real three-question model pilot answered exact product price/availability
+and refused unavailable order tracking, but unnecessarily clarified a clear
+exchange-policy question. That routing failure was **not** counted as success.
+Prompt-only routing changes did not resolve this reliably: `0.1.1` incorrectly
+handed the policy question to a seller. A shorter few-shot planner in `0.1.2`
+then passed six observed routing checks: exact product price/availability,
+exchange policy, general delivery timing, unsupported tracking, an English
+request and explicit handover. Warm observed turn times were approximately
+2..11 seconds; this is a small development smoke check, **not** a benchmark.
+
+Actual **language quality is not accepted**: policy answers remained English
+despite Roman Urdu requests. A `0.1.3` language-style example also leaked an
+irrelevant unused-item sentence into a product answer. Removed that example in
+`0.1.4`; do not count route-only assertions as language/factual acceptance.
+The local 1.7B model remains experimental. The user then explicitly authorized
+downloading and testing `qwen3:4b`. Its download failed with a DNS resolution
+error; no 4B inference or quality improvement is claimed. The host API continues using 1.7B with
+the rejected style example removed while the larger candidate is unavailable.
+
+This slice is not complete Version 0.1 acceptance. Direct catalog/policy lookup is
+**not** vector RAG. Embeddings/pgvector ingestion, n8n agent orchestration,
+reviewed Roman Urdu evaluation, cart/COD/orders, private shipping lookup and
+later shared-assistant WhatsApp integration remain pending. Local automated
+checks do not establish PostgreSQL, n8n, courier or phone success. The user
+subsequently authorized committing and pushing this chatbot checkpoint on
+`version/0.1`; Git history/upstream status record publication. This is not approval
+to merge, tag, create the next version branch or declare Version 0.1 complete.
+
 ## Simulator retired; storefront chatbot plan confirmed (17 October 2026)
+
+Historical checkpoint below; chatbot implementation is recorded above.
 
 The user explicitly requested removing the simulator. Removed its Python/HTML
 implementation, API tests, Playwright configuration/spec/fixture, operation guide,
