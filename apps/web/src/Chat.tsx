@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { ArrowUpRight, Info, LoaderCircle, MessageCircle, MessageSquarePlus, Package, RefreshCw, RotateCcw, Send, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Info, LoaderCircle, MessageCircle, MessageSquarePlus, Package, RefreshCw, RotateCcw, Send, ShieldCheck, Sparkles, Truck, X } from "lucide-react";
 import { api, message } from "./api";
 import Logo from "./Logo";
 
@@ -220,7 +220,7 @@ export default function Chat() {
         const panel = event.currentTarget;
         if (!autoScrolling.current) followLatest.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 64;
       }}>
-      <p id="shop-chat-description" className="chat-accessible-description">Product and policy assistant. AI can make mistakes. Do not share private information.</p>
+      <p id="shop-chat-description" className="chat-accessible-description">Product, policy and order status assistant. AI can make mistakes. Share only your order number and checkout mobile number for order status.</p>
       {isNewChat && <section className="chat-welcome" aria-label="Welcome to Dukaan Dost">
         <div className="chat-welcome-art"><Logo /><span><Sparkles size={18} aria-hidden="true" /></span></div>
         <span className="chat-welcome-eyebrow">YOUR SHOPPING SIDEKICK</span>
@@ -233,12 +233,15 @@ export default function Chat() {
           <button type="button" onClick={() => suggest("Size fit na ho tou exchange policy kya hai?")}>
             <RefreshCw size={19} aria-hidden="true" /><span><strong>Know before you buy</strong><small>Exchange &amp; shop policies</small></span><ArrowUpRight size={17} aria-hidden="true" />
           </button>
+          <button type="button" onClick={() => suggest("Mera order kahan hai? Status check kar dein.")}>
+            <Truck size={19} aria-hidden="true" /><span><strong>Where is my order?</strong><small>Status with order number &amp; mobile</small></span><ArrowUpRight size={17} aria-hidden="true" />
+          </button>
         </div>
-        <div className="chat-welcome-note"><ShieldCheck size={16} aria-hidden="true" /><span>Ask about products &amp; policies.<br />Order from your cart and check status on Track order.</span></div>
+        <div className="chat-welcome-note"><ShieldCheck size={16} aria-hidden="true" /><span>Order from your cart with COD.<br />For status, share your order number and checkout mobile.</span></div>
       </section>}
       <details className="chat-information">
         <summary><Info size={14} aria-hidden="true" />Chat information</summary>
-        <p>AI can make mistakes; check product details. Chat cannot place, verify or change orders; use the cart and Track order instead. Do not share private information.</p>
+        <p>AI can make mistakes; check product details. Chat cannot place or change orders; use the cart and talk to the seller for changes. Order status is shown only when the order number and checkout mobile number match. Do not share your address or other private information.</p>
         <p>This tab stores a private chat access token for up to 24 hours. New chat disconnects this tab; saved messages remain in the seller inbox.</p>
       </details>
       {view && <div className="shop-chat-meta">
@@ -268,7 +271,7 @@ export default function Chat() {
           <small>{turn.model_name} · {turn.prompt_version}</small>
           <ul>{turn.evidence.map((source) => <li key={source.id}>
             {source.type === "product" ? <a href={`/shop?product=${encodeURIComponent(source.id)}`}>{source.id}</a> :
-              `${source.id} (v${source.version})`}
+              source.type === "order" ? `Order ${source.id} · ${source.version} (verified)` : `${source.id} (v${source.version})`}
           </li>)}</ul></details>)}
       {error && <p className="error" role="alert">{error}</p>}
       {failed && <p className="error">{failed.state === "failed"

@@ -167,8 +167,9 @@ $env:CHAT_MODEL_TIMEOUT = "180"
 ```
 
 Start Vite normally and open `/shop` -> Ask Dukaan Dost. Test product names,
-price/availability, exchange policy and shopkeeper handover. Order questions
-should point to the cart/COD checkout and Track order page; chat cannot read orders. The first CPU response may be
+price/availability, exchange policy and shopkeeper handover. For order status,
+send an order number and its checkout mobile number (e.g. the preview order you
+placed); a wrong mobile gets the same not-found reply. The first CPU response may be
 slow; errors remain visible, and Retry same message preserves its UUID/inbound.
 Use New chat after expiry or the 40-turn limit. Sessions are private anonymous
 capabilities, **not** verified customer/order identities. Do not share personal data.

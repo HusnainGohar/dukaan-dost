@@ -202,9 +202,36 @@ Qwen inference, research scores, PostgreSQL/n8n or WhatsApp success.
 
 See [progress](../progress.md) for separately observed inference and verification.
 Cart/COD orders and private storefront tracking are implemented separately
-([orders](orders.md)). Prompt `web-assistant-0.1.6` tells the assistant that
-customers order through the cart with cash on delivery and track with order
-number plus mobile number, and that it cannot see or change orders. The
-deterministic `orders_unavailable` reply points to the cart and the Track order
-page and asks customers not to share private details in chat. Chat order lookup,
-RAG, research comparisons and later WhatsApp integration remain pending.
+([orders](orders.md)).
+
+### Order status lookup (prompt `web-assistant-0.1.7`, D027)
+
+`assistant.order_details` reads the order number (`DD-` pattern, any case) and a
+Pakistani mobile number from the last four customer messages. If the latest
+message contains an order number, or a mobile number while an order number was
+already given or the previous reply asked for details, the backend answers
+without calling the model. Otherwise the planner may choose the `orders` action
+(order status, how to order, payment or cancellation), which replaced
+`orders_unavailable`; the model still never selects, reads or verifies orders.
+
+`assistant.lookup` then asks for whichever detail is missing, or calls
+`orders.find_order` scoped to the server-configured store. Unknown numbers and
+wrong mobiles get one identical reply and count as failures in the same
+`app.state.order_limiter` used by Track order (keys `ip:<client>` and
+`order:<number>`), so chat and the tracking page share one 5-per-15-minute limit.
+A match returns a deterministic Roman Urdu reply with the order number, status,
+placed date (Pakistan time), up to five item lines and the COD total, plus the
+seller-updates disclaimer; name, mobile, address, city and notes are never
+included. Evidence is `{"type":"order","id":<order number>,"version":<status>}`
+and the chat shows it as a verified order source.
+
+Privacy: the order number and mobile that the customer types are stored in chat
+history, visible in the seller inbox and included in later model context as
+recent history, like any other customer message. Welcome and chat information copy
+tells customers to share only those two details and not addresses.
+
+Checks: five backend tests in `test_web_chat.py` (single-message match without a
+model call, collection across turns, uniform mismatch plus shared rate limit,
+store isolation, extraction) and one `web-chat.spec.ts` flow (starter card,
+missing mobile, wrong mobile, match, no private fields, evidence label). RAG,
+research comparisons and later WhatsApp integration remain pending.

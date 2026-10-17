@@ -226,6 +226,16 @@ class Limiter:
             self.failures.clear()
 
 
+def find_order(db: Session, store_id: str, number: str, phone: str) -> Order | None:
+    """Return the store's order only when both the order number and mobile match."""
+    if not ORDER_NUMBER.fullmatch(number):
+        return None
+    order = db.scalar(select(Order).where(Order.store_id == store_id, Order.order_number == number))
+    if order is not None and secrets.compare_digest(order.phone, phone):
+        return order
+    return None
+
+
 def items_view(order: Order) -> list[ItemView]:
     return [
         ItemView(
@@ -470,16 +480,10 @@ def router(
         keys = (f"ip:{client}", f"order:{payload.order_number}")
         if limiter.blocked(*keys):
             raise HTTPException(429, "TRACKING_RATE_LIMITED")
-        order = None
-        if ORDER_NUMBER.fullmatch(payload.order_number):
-            with Session(engine) as db:
-                order = db.scalar(
-                    select(Order).where(
-                        Order.store_id == store_id, Order.order_number == payload.order_number
-                    )
-                )
-                if order is not None and secrets.compare_digest(order.phone, payload.phone):
-                    return ok(request, tracking(order))
+        with Session(engine) as db:
+            order = find_order(db, store_id, payload.order_number, payload.phone)
+            if order is not None:
+                return ok(request, tracking(order))
         limiter.fail(*keys)
         # Unknown numbers and wrong phones are indistinguishable to callers.
         raise HTTPException(404, "ORDER_NOT_FOUND")

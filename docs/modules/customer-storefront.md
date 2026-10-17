@@ -101,9 +101,10 @@ failures/retry and mobile overflow. Run it with the existing seller suite.
    orchestration. Sessions, local AI and takeover are implemented in the chat slice.
 3. Done under D026: cart, fresh quote, explicit COD confirmation, transactional
    orders, seller statuses and private storefront tracking ([orders](orders.md)).
-4. Add chatbot order lookup reusing the same ownership check (order number plus
-   checkout mobile number); real courier integration needs separate credentials,
-   scope and acceptance. Do not implement a public order-number-only lookup.
+4. Done under D027: chatbot order status lookup reusing the same ownership check
+   (order number plus checkout mobile number). Real courier integration needs
+   separate credentials, scope and acceptance. Do not implement a public
+   order-number-only lookup.
 5. Connect the shared assistant to WhatsApp when Meta permits delivery, retaining
    signature verification, messaging-window checks and outbox recovery.
 

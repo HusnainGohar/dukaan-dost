@@ -75,9 +75,11 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
   confirm/ship/deliver/cancel (cancellation restocks) under D026.
 - [x] Private storefront order tracking by order number plus checkout mobile
   number, uniform not-found errors, failure rate limiting and seller-updates
-  disclaimer; assistant points customers to cart/checkout and Track order.
-- [ ] Verify orders on PostgreSQL, a multi-worker tracking limiter, and chatbot
-  order lookup tools (the assistant cannot read orders yet).
+  disclaimer.
+- [x] Chatbot order status lookup (D027): backend-extracted order number plus
+  checkout mobile, shared verification helper and limiter, deterministic
+  private-safe reply without a model call for the lookup itself.
+- [ ] Verify orders on PostgreSQL and a multi-worker tracking limiter.
 
 Real payments, courier integrations and production authentication/deployment are
 separate future milestones. The simulator is removed from the plan and source;

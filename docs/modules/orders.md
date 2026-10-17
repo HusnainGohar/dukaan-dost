@@ -2,7 +2,8 @@
 
 Decision D026. The user chose cart + cash-on-delivery checkout, then private order
 tracking, as the next Version 0.1 slice. It is a local single-shop implementation:
-no payment provider, courier integration, customer accounts or chatbot order lookup.
+no payment provider, courier integration or customer accounts. Chatbot status
+lookup was added afterwards under D027.
 
 ## Entry points
 
@@ -59,10 +60,12 @@ Customer routes report 503 `STOREFRONT_DISABLED` when the storefront is off.
 
 ## Assistant boundary
 
-The chatbot cannot read or change orders. Prompt `web-assistant-0.1.6` and the
-`orders_unavailable` reply direct customers to the cart/COD checkout and the
-Track order page and tell them not to share private details in chat. Chat order
-lookup with backend ownership verification is future work.
+The chatbot cannot place or change orders. Under D027 it can report status: the
+backend extracts the order number and checkout mobile from customer messages and
+calls the shared `find_order(db, store_id, number, phone)` helper also used by
+`POST /api/shop/orders/track`, with the same uniform not-found reply and the same
+limiter instance. Replies omit name, mobile, address, city and notes. Details are
+in the [chatbot guide](storefront-chat.md#order-status-lookup-prompt-web-assistant-017-d027).
 
 ## Verification and limits
 

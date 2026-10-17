@@ -79,5 +79,6 @@ Add polling/events, inbox AI evidence and authenticated seller sessions in their
 scheduled phases. Decision D023 advances the storefront and shared customer chat;
 catalog browsing remains read-only, while [local chat](storefront-chat.md) is
 implemented with product/policy tools. Storefront COD orders are managed in the
-Orders tab; there are no sales metrics or chat order tools.
+Orders tab; there are no sales metrics. Customers can ask the chatbot for status
+with order number plus mobile (D027); sellers see those messages in the inbox.
 Refresh does not yet poll other sellers' edits or resolve concurrent-edit conflicts.

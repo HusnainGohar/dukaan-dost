@@ -316,10 +316,16 @@ def router(config: Settings, engine: Engine) -> APIRouter:
                     for m in reversed(history_rows)
                 ]
             failure = None
+            client = request.client.host if request.client else "unknown"
             try:
                 with Session(engine) as db:
                     reply, evidence, handover = respond(
-                        db, store_id, history, request.app.state.chat_model
+                        db,
+                        store_id,
+                        history,
+                        request.app.state.chat_model,
+                        request.app.state.order_limiter,
+                        f"ip:{client}",
                     )
             except AssistantFailure as exc:
                 failure = exc.code

@@ -316,3 +316,38 @@ test("chat follows new messages but does not pull readers away from older histor
   await expect(page.getByRole("button", { name: "New chat" })).toBeEnabled();
   expect(await panel.evaluate((element) => element.scrollTop)).toBeLessThan(5);
 });
+
+test("chat shows order status only after the order number and checkout mobile match", async ({ page, request }) => {
+  const items = [{ variant_id: "chiffon-dupatta-one-cream", quantity: 1 }];
+  const quote = await (await request.post("/api/shop/cart/quote", { data: { items } })).json();
+  const placed = await request.post("/api/shop/orders", {
+    data: {
+      request_id: crypto.randomUUID(),
+      items,
+      customer: { name: "Chat Customer", phone: "03004445555", address: "House 7, Chat Street", city: "Multan" },
+      accepted_total_minor: quote.data.total_minor,
+      accept_cod: true,
+    },
+  });
+  expect(placed.status()).toBe(201);
+  const orderNumber: string = (await placed.json()).data.order_number;
+
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "Ask Dukaan Dost" }).click();
+  await page.getByRole("button", { name: /Where is my order/ }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("Mera order kahan hai? Status check kar dein.");
+  await page.getByLabel("Your message").fill(orderNumber);
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await expect(page.getByText(`Order ${orderNumber} ke liye checkout wala mobile number bhi bhej dein`)).toBeVisible();
+  await page.getByLabel("Your message").fill("0300 9999999");
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  await expect(page.getByText(/koi order nahi mila/)).toBeVisible();
+  await page.getByLabel("Your message").fill("0300 4445555");
+  await page.getByRole("button", { name: "Send message", exact: true }).click();
+  const reply = page.locator(".chat-bubble.outbound").last();
+  await expect(reply).toContainText(`Order ${orderNumber} ka status: Placed`);
+  await expect(reply).toContainText("Chiffon Dupatta (ONE / Cream) x1");
+  await expect(reply).not.toContainText(/Chat Customer|Chat Street|Multan|03004445555/);
+  await page.getByText("Latest sourced answer").click();
+  await expect(page.getByText(`Order ${orderNumber} · placed (verified)`)).toBeVisible();
+});

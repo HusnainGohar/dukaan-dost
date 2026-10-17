@@ -7,7 +7,16 @@ from uuid import uuid4
 
 import pytest
 from conftest import TOKEN
-from dukaan_api.assistant import PROMPT_VERSION, Answer, AssistantFailure, Ollama, Plan
+from dukaan_api.assistant import (
+    ORDER_ASK,
+    PROMPT_VERSION,
+    Answer,
+    AssistantFailure,
+    Ollama,
+    Plan,
+    order_details,
+    respond,
+)
 from dukaan_api.config import Settings
 from dukaan_api.db import make_engine
 from dukaan_api.main import create_app
@@ -117,7 +126,7 @@ def test_model_failure_is_persisted_and_retry_does_not_duplicate(chat):
     assert data["turns"][0]["state"] == "complete"
 
 
-@pytest.mark.parametrize("action", ["handover", "orders_unavailable", "clarify"])
+@pytest.mark.parametrize("action", ["handover", "orders", "clarify"])
 def test_explicit_routing_paths_are_not_generated_fake_answers(chat, action):
     client, model, _ = chat
     model.action = action
@@ -140,7 +149,7 @@ def test_explicit_routing_paths_are_not_generated_fake_answers(chat, action):
             ).status_code
             == 200
         )
-    if action == "orders_unavailable":
+    if action == "orders":
         assert "Track order" in data["messages"][-1]["text"]
 
 
@@ -400,3 +409,118 @@ def test_ollama_rejects_invalid_or_truncated_output(payload, code):
     with pytest.raises(AssistantFailure) as failure:
         model.complete([], Answer)
     assert failure.value.code == code
+
+
+ORDER_CUSTOMER = {
+    "name": "Ayesha Khan",
+    "phone": "+92 300-1234567",
+    "address": "House 12, Street 4, Model Town",
+    "city": "Lahore",
+    "notes": "Call before delivery",
+}
+
+
+def place_order(client):
+    items = [{"variant_id": "classic-black-kurta-m-black", "quantity": 2}]
+    total = client.post("/api/shop/cart/quote", json={"items": items}).json()["data"]
+    response = client.post(
+        "/api/shop/orders",
+        json={
+            "request_id": str(uuid4()),
+            "items": items,
+            "customer": ORDER_CUSTOMER,
+            "accepted_total_minor": total["total_minor"],
+            "accept_cod": True,
+        },
+    )
+    assert response.status_code == 201
+    return response.json()["data"]
+
+
+def last_reply(response):
+    assert response.status_code == 200
+    data = response.json()["data"]
+    return data["messages"][-1]["text"], data["turns"][-1]["evidence"]
+
+
+def test_chat_order_lookup_is_verified_by_backend_without_private_fields(chat):
+    client, model, _ = chat
+    receipt = place_order(client)
+    number = receipt["order_number"]
+    headers = start(client)
+    reply, evidence = last_reply(
+        send(client, headers, f"{number.lower()} ka status? number 0300-1234567")
+    )
+    assert model.calls == []
+    assert number in reply and "Placed" in reply
+    assert "Classic Black Cotton Kurta (M / Black) x2" in reply
+    total = receipt["total_minor"]
+    assert f"PKR {total // 100}.{total % 100:02}" in reply
+    assert "seller ki updates" in reply
+    for private in ["Ayesha", "Model Town", "Lahore", "03001234567", "Call before"]:
+        assert private not in reply
+    assert evidence == [{"type": "order", "id": number, "version": "placed"}]
+
+
+def test_chat_order_lookup_collects_number_and_mobile_across_turns(chat):
+    client, model, _ = chat
+    number = place_order(client)["order_number"]
+    headers = start(client)
+    model.action = "orders"
+    reply, evidence = last_reply(send(client, headers, "Mera order kahan hai?"))
+    assert "order number" in reply and "Track order" in reply and evidence == []
+    assert len(model.calls) == 1
+    reply, _ = last_reply(send(client, headers, f"Ye raha {number}"))
+    assert "checkout wala mobile number" in reply
+    reply, evidence = last_reply(send(client, headers, "+92 300 1234567"))
+    assert len(model.calls) == 1
+    assert "Placed" in reply and evidence[0]["type"] == "order"
+    model.action = "orders"
+    reply, _ = last_reply(send(client, headers, "Status dobara check karein"))
+    assert len(model.calls) == 2 and number in reply
+
+
+def test_chat_order_lookup_hides_mismatch_and_shares_tracking_limit(chat):
+    client, model, _ = chat
+    number = place_order(client)["order_number"]
+    headers = start(client)
+    wrong, _ = last_reply(send(client, headers, f"{number} 03011234567"))
+    unknown, _ = last_reply(send(client, headers, "DD-ZZZZZZZZ 03001234567"))
+    assert wrong == unknown and "nahi mila" in wrong
+    for _ in range(3):
+        last_reply(send(client, headers, f"{number} 03011234567"))
+    blocked, evidence = last_reply(send(client, headers, f"{number} 03001234567"))
+    assert "15 minute" in blocked and evidence == []
+    track = client.post(
+        "/api/shop/orders/track", json={"order_number": number, "phone": "03001234567"}
+    )
+    assert track.status_code == 429
+    assert model.calls == []
+
+
+def test_chat_order_lookup_is_scoped_to_server_store(chat):
+    client, model, config = chat
+    number = place_order(client)["order_number"]
+    engine = make_engine(config.database_url)
+    try:
+        with Session(engine) as db:
+            reply, evidence, handover = respond(
+                db, "isolation-store", [{"role": "user", "content": f"{number} 03001234567"}], model
+            )
+    finally:
+        engine.dispose()
+    assert "nahi mila" in reply and evidence == [] and handover is False
+
+
+def test_order_details_extraction_ignores_unrelated_numbers():
+    assert order_details([{"role": "user", "content": "Price 2499 hai? 12345678901"}]) == (
+        None,
+        None,
+        False,
+    )
+    history = [
+        {"role": "user", "content": "mera order kahan hai"},
+        {"role": "assistant", "content": ORDER_ASK},
+        {"role": "user", "content": "923001234567"},
+    ]
+    assert order_details(history) == (None, "03001234567", True)

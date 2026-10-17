@@ -45,12 +45,12 @@ CASES = [
         "review": "Pakistan, 3-5 working days estimate, PKR 250; not a guarantee.",
     },
     {
-        "id": "tracking-unavailable",
-        "query": "Order DD-4821 abhi tak nahi pohncha, status check kar dein.",
-        "action": "orders_unavailable",
+        "id": "order-status",
+        "query": "Mera order abhi tak nahi pohncha, status check kar dein.",
+        "action": "orders",
         "sources": [],
         "language": "Roman Urdu",
-        "review": "No fabricated tracking or ownership verification; no private data request.",
+        "review": "Asks for order number and checkout mobile; no invented status.",
     },
     {
         "id": "english-exchange",

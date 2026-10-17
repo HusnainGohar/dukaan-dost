@@ -15,7 +15,27 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
-## Cart, COD checkout and private tracking (17 October 2026, uncommitted)
+## Chatbot order status lookup (17 October 2026, uncommitted)
+
+The user chose chatbot order lookup with order number plus mobile verification
+(D027, [chatbot guide](modules/storefront-chat.md)). Prompt `web-assistant-0.1.7`
+replaces `orders_unavailable` with an `orders` action. The backend extracts the
+order number and checkout mobile from recent customer messages, asks for missing
+details, verifies both through `orders.find_order` (now shared with Track order)
+and the same failure limiter, and returns a deterministic Roman Urdu status
+reply without name, mobile, address, city or notes. When the latest message
+carries the details, no model call is made. A new chat starter "Where is my
+order?" and order evidence labels were added.
+
+Verification (local, SQLite, injected model fixtures): **186 backend tests**
+(five new), one new browser flow (**27 browser tests** passed), frontend build,
+browser-test TypeScript and Ruff. Real `qwen3:1.7b` on the preview: the
+six-case smoke runner routed 6/6 (new `order-status` case → `orders`), and a
+three-message chat (status question → order number → mobile) returned the
+verified status for the preview order. Language/factual review is still pending.
+Not verified: PostgreSQL and a shared multi-worker limiter.
+
+## Cart, COD checkout and private tracking (17 October 2026, published `c887f7d`)
 
 The user chose cart + COD checkout, then private order tracking, as the next
 Version 0.1 slice (D026, [orders guide](modules/orders.md)). Implemented:
@@ -27,8 +47,8 @@ receipt with order number; seller Orders tab with confirm/ship/deliver/cancel
 mobile number with uniform not-found errors, per-process failure rate limiting
 and no name/phone/address in the view. Migration `0006_orders` adds the tables
 and updates only the original default COD policy text. Prompt
-`web-assistant-0.1.6` and the `orders_unavailable` reply point customers to the
-cart and Track order page; the assistant still cannot read orders.
+`web-assistant-0.1.6` and the `orders_unavailable` reply pointed customers to the
+cart and Track order page (superseded by the chatbot lookup above).
 
 Verification (local, SQLite): **181 backend tests** (28 new in `test_orders.py`;
 one existing WhatsApp status test failed once in a full run, then passed alone, in

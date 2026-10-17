@@ -35,9 +35,11 @@ track them with order number plus mobile number; sellers confirm, ship, deliver
 or cancel orders ([orders guide](docs/modules/orders.md)). There is no payment
 provider or courier integration, and statuses are seller-maintained.
 
-The chatbot cannot read orders yet. Chat order lookup will reuse the same
-order number plus mobile ownership check; an order number alone never exposes
-private data. The same assistant and backend tools will later serve WhatsApp.
+The chatbot can report an order's status once the customer provides the order
+number and checkout mobile number; the backend verifies both, as on the Track
+order page, and an order number alone never exposes order data. The model never
+reads or verifies orders. The same assistant and backend tools will later serve
+WhatsApp.
 
 ## Monorepo
 

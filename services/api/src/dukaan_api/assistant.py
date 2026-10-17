@@ -1,7 +1,9 @@
 """Channel-neutral local model boundary and server-scoped read-only tools."""
 
 import json
+import re
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
@@ -12,9 +14,26 @@ from sqlalchemy.orm import Session
 
 from dukaan_api.config import Settings
 from dukaan_api.delivery import NoRedirect
-from dukaan_api.models import Policy, Product
+from dukaan_api.models import Order, Policy, Product
+from dukaan_api.orders import Limiter, find_order, mobile
 
-PROMPT_VERSION = "web-assistant-0.1.6"
+PROMPT_VERSION = "web-assistant-0.1.7"
+ORDER_MENTION = re.compile(r"\bDD-([A-Z0-9]{3,12})\b", re.IGNORECASE)
+MOBILE_MENTION = re.compile(r"(?<![\d+])(?:\+92|92|0)\s?3\d{2}[\s-]?\d{3}[\s-]?\d{4}(?!\d)")
+ORDER_DETAILS = "checkout wala mobile number"
+ORDER_ASK = (
+    "Naya order cart mein items daal kar COD checkout se place hota hai. Kisi order ka "
+    f"status dekhne ke liye order number (jaise DD-AB12CD34) aur {ORDER_DETAILS} "
+    "(03XXXXXXXXX) yahan bhej dein, ya 'Track order' page istemal karein."
+)
+STATUS_TEXT = {
+    "placed": "Placed - seller ke confirm karne ka intezar hai",
+    "confirmed": "Confirmed - seller ne order confirm kar diya hai",
+    "shipped": "Shipped - parcel bhej diya gaya hai",
+    "delivered": "Delivered - parcel deliver ho chuka hai",
+    "cancelled": "Cancelled - ye order cancel ho chuka hai",
+}
+PAKISTAN_TIME = timedelta(hours=5)
 
 
 @dataclass
@@ -24,7 +43,7 @@ class AssistantFailure(Exception):
 
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["products", "policies", "clarify", "handover", "orders_unavailable"]
+    action: Literal["products", "policies", "clarify", "handover", "orders"]
     product_ids: list[str] = Field(max_length=3)
     policy_topics: list[str] = Field(max_length=3)
 
@@ -109,9 +128,108 @@ class Ollama:
             raise AssistantFailure("MODEL_RESPONSE_INVALID") from None
 
 
-def respond(
-    db: Session, store_id: str, history: list[dict[str, str]], model: Ollama
+def order_details(history: list[dict[str, str]]) -> tuple[str | None, str | None, bool]:
+    """Read order number and mobile from recent customer text, newest first.
+
+    Returns (number, phone, direct) where direct means the latest message is an
+    order-lookup reply that should bypass the model planner.
+    """
+    customer = [m["content"] for m in history if m["role"] == "user"][-4:]
+    number = phone = None
+    for text in reversed(customer):
+        if number is None and (match := ORDER_MENTION.search(text)):
+            number = f"DD-{match.group(1).upper()}"
+        if phone is None:
+            for found in MOBILE_MENTION.findall(text):
+                try:
+                    phone = mobile(found)
+                    break
+                except ValueError:
+                    continue
+    latest = customer[-1] if customer else ""
+    replies = [m["content"] for m in history if m["role"] == "assistant"]
+    asked = bool(replies) and ORDER_DETAILS in replies[-1]
+    direct = bool(ORDER_MENTION.search(latest)) or (
+        bool(MOBILE_MENTION.search(latest)) and (asked or number is not None)
+    )
+    return number, phone, direct
+
+
+def order_reply(order: Order) -> str:
+    placed = (datetime.fromtimestamp(order.created_at, UTC) + PAKISTAN_TIME).strftime("%d %b %Y")
+    items = [f"{i.title} ({i.size} / {i.color}) x{i.quantity}" for i in order.items[:5]]
+    if len(order.items) > 5:
+        items.append(f"aur {len(order.items) - 5} items")
+    total = f"{order.total_minor // 100}.{order.total_minor % 100:02}"
+    text = (
+        f"Order {order.order_number} ka status: {STATUS_TEXT.get(order.status, order.status)}. "
+        f"Ye order {placed} ko place hua. Items: {', '.join(items)}. "
+        f"Cash on delivery total: PKR {total}. "
+        "Ye status seller ki updates par mabni hai, courier ki live tracking nahi."
+    )
+    if order.status in {"placed", "confirmed"}:
+        text += " Order change ya cancel karwana ho tou shopkeeper se baat karein."
+    return text
+
+
+def lookup(
+    db: Session,
+    store_id: str,
+    history: list[dict[str, str]],
+    limiter: Limiter | None,
+    client_key: str,
 ) -> tuple[str, list[dict[str, str]], bool]:
+    number, phone, _ = order_details(history)
+    if number is None and phone is None:
+        return ORDER_ASK, [], False
+    if number is None:
+        return (
+            "Apna order number bhi bhej dein (jaise DD-AB12CD34); ye checkout ke baad "
+            "receipt par likha hota hai.",
+            [],
+            False,
+        )
+    if phone is None:
+        return (
+            f"Order {number} ke liye {ORDER_DETAILS} bhi bhej dein (03XXXXXXXXX).",
+            [],
+            False,
+        )
+    keys = (client_key, f"order:{number}")
+    if limiter is not None and limiter.blocked(*keys):
+        return (
+            "Bohat zyada ghalat koshishen ho chuki hain. 15 minute baad dobara koshish karein.",
+            [],
+            False,
+        )
+    order = find_order(db, store_id, number, phone)
+    if order is None:
+        if limiter is not None:
+            limiter.fail(*keys)
+        # Unknown numbers and wrong phones are indistinguishable, as on Track order.
+        return (
+            "Is order number aur mobile number ke saath koi order nahi mila. Checkout receipt "
+            "dekh kar dono dobara bhejein.",
+            [],
+            False,
+        )
+    return (
+        order_reply(order),
+        [{"type": "order", "id": order.order_number, "version": order.status}],
+        False,
+    )
+
+
+def respond(
+    db: Session,
+    store_id: str,
+    history: list[dict[str, str]],
+    model: Ollama,
+    limiter: Limiter | None = None,
+    client_key: str = "ip:local",
+) -> tuple[str, list[dict[str, str]], bool]:
+    if order_details(history)[2]:
+        return lookup(db, store_id, history, limiter, client_key)
     products = db.scalars(
         select(Product)
         .where(Product.store_id == store_id, Product.active.is_(True))
@@ -154,8 +272,8 @@ def respond(
                 Plan(action="handover", product_ids=[], policy_topics=[]),
             ),
             (
-                "Mera order DD-123 ka parcel kahan hai?",
-                Plan(action="orders_unavailable", product_ids=[], policy_topics=[]),
+                "Mera order kahan hai? Status check kar dein.",
+                Plan(action="orders", product_ids=[], policy_topics=[]),
             ),
         ]
     )
@@ -179,8 +297,9 @@ def respond(
                     "products = product price, stock or description. "
                     "policies = business rules, exchange, returns or general delivery time/cost. "
                     "handover = ONLY an explicit request for a human/shopkeeper. "
-                    "orders_unavailable = an actual order/parcel status, checkout, payment "
-                    "or cancellation. General delivery timing is NOT parcel tracking. "
+                    "orders = the customer's own order/parcel status, how to place an order, "
+                    "checkout, payment or cancellation. General delivery timing is NOT parcel "
+                    "status. "
                     "clarify = unknown or ambiguous product/information. Policy questions "
                     "do not need a product name. Pick topics by what the customer wants to "
                     "know or do (e.g. exchange, delivery days/charges), using each topic's "
@@ -203,15 +322,8 @@ def respond(
             [],
             True,
         )
-    if plan.action == "orders_unavailable":
-        return (
-            "Order cart se COD checkout ke zariye place hota hai. Status dekhne ke liye "
-            "'Track order' page par order number aur wohi phone number darj karein. "
-            "Main chat mein order verify nahi kar sakta, is liye private details yahan "
-            "share na karein.",
-            [],
-            False,
-        )
+    if plan.action == "orders":
+        return lookup(db, store_id, history, limiter, client_key)
     if plan.action == "clarify":
         return (
             "Aap kis product ya shop policy ke baare mein pooch rahe hain? "
@@ -271,8 +383,8 @@ def respond(
                     "Never invent prices, stock, policies, order status or capabilities. Ask which "
                     "product/size/colour if ambiguous. Preserve exact PKR prices and stock states. "
                     "Availability is checked now, not reserved. Customers order through the "
-                    "cart with cash on delivery and track with order number plus phone on the "
-                    "Track order page; you cannot see or change orders. "
+                    "cart with cash on delivery. Order status is checked only by a separate "
+                    "verified order tool, never by you; never guess or change orders. "
                     "No private information or reasoning traces. "
                     "If evidence is insufficient say so. Return the structured reply."
                 ),
