@@ -253,8 +253,16 @@ Remove-Item Env:\TEST_DATABASE_URL
 ```
 
 Each test creates and drops only its uniquely named schema in that disposable
-database. Never point it at a live database. PostgreSQL verification remains
-unverified until this suite is actually run against PostgreSQL.
+database. Never point it at a live database. On 17 October 2026 all 190 tests passed
+against PostgreSQL 17.11 with pgvector 0.8.7 (D029, about 10 minutes).
+
+Without Docker or admin rights, a portable server works: extract the EDB
+`postgresql-17.x-windows-x64-binaries.zip`, build pgvector 0.8.7 from source with
+Visual Studio C++ build tools (`set PGROOT=...` then
+`nmake /F Makefile.win` and `nmake /F Makefile.win install`), run `initdb` with a
+password and `-A scram-sha-256`, set `listen_addresses = '127.0.0.1'` and a free
+port, then start `postgres -D <data>`. Keep the server, password and data
+directory outside the repository.
 
 ## Troubleshooting and release gates
 

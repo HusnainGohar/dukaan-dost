@@ -138,7 +138,8 @@ Avoid migrating unimplemented commercial schemas prematurely. See [catalog modul
 Foundation edits are committed transactionally and duplicate create requests
 that violate constraints roll back completely. COD order placement decrements
 stock with conditional updates in one transaction and is idempotent per request
-ID; this is verified on SQLite only ([orders](modules/orders.md)).
+ID; this is verified on SQLite and a local PostgreSQL 17/pgvector test server,
+including concurrent duplicate submissions ([orders](modules/orders.md)).
 Production seller authentication, TLS, tenant provisioning, n8n model orchestration
 and retention automation remain future work. Local SQLite does not prove
 PostgreSQL locking, pgvector retrieval, or cross-process reliability.

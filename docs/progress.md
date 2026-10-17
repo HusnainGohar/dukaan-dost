@@ -15,7 +15,30 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
-## Inbox AI sources, shared limiter, qwen3:4b comparison (17 October 2026, uncommitted)
+## PostgreSQL verification (17 October 2026, uncommitted)
+
+The user chose a portable PostgreSQL 17.11 server with pgvector 0.8.7 (built from
+source with Visual Studio C++ tools), outside the repository, on 127.0.0.1:55432
+(D029). Results:
+
+- **190/190 backend tests pass on PostgreSQL** (and 190/190 on SQLite). Every test
+  except one SQLite-only startup check uses the PostgreSQL fixture.
+- **Bug found and fixed.** Simultaneous identical order submissions returned 409
+  `CONSTRAINT_CONFLICT` to 7 of 8 requests on PostgreSQL, because the duplicate-key
+  error is raised when the order row is inserted, before commit, outside the replay
+  handler. The handler now covers the whole write; the new
+  `test_concurrent_duplicate_submissions_create_one_order` (8 requests, two app
+  instances, 3 rounds) failed before the fix and passed in 3 repeated PostgreSQL runs.
+- **Real app on PostgreSQL.** Migrations upgraded, downgraded to base and upgraded
+  again; seeding twice inserted nothing the second time; a 2-worker uvicorn API
+  reported `dialect: postgresql` and `vector_extension: ready`, placed an order
+  and returned 429 on the 6th wrong tracking attempt. Which worker served each
+  request was not observed.
+
+Known limit: `write_lock` is SQLite-only, so on PostgreSQL the limiter's check and
+insert are not atomic and parallel wrong guesses can briefly exceed five.
+Not verified: Docker Compose startup (Docker not installed) and production load.
+## Inbox AI sources, shared limiter, qwen3:4b comparison (17 October 2026, published `182f5b8`)
 
 The user chose the first four remaining Version 0.1 items (D028).
 
@@ -45,7 +68,7 @@ The user chose the first four remaining Version 0.1 items (D028).
 Verification (local, SQLite, injected model fixtures for tests): backend tests
 for the inbox sources/failures, the two-instance shared limiter and the review
 sheet; browser inbox source assertions; real model runs as above.
-Not verified: PostgreSQL and real multi-process load.
+PostgreSQL was verified afterwards (see above).
 ## Chatbot order status lookup (17 October 2026, published `eac70ca`)
 
 The user chose chatbot order lookup with order number plus mobile verification
@@ -89,8 +112,8 @@ research validation (catalog hash updated) and diff whitespace checks. The local
 preview database was migrated to `0006_orders`; a manual test order was placed and
 tracked in the browser at desktop and 390 px widths.
 
-Not verified: PostgreSQL (including concurrent request-ID races), multiple API
-workers sharing the tracking limiter, payment/courier integrations and WhatsApp
+Not verified at the time: PostgreSQL and a shared limiter (both done later the same
+day, above), payment/courier integrations and WhatsApp
 ordering. Statuses are seller-maintained, not courier tracking.
 
 ## Storefront polish publication checkpoint (17 October 2026)
@@ -689,8 +712,7 @@ query refresh regressions. These fixes are not live channel evidence.
 
 | Gate | Exact missing dependency or action |
 |---|---|
-| PostgreSQL/pgvector and Compose startup | Docker Desktop/Compose or a reachable configured PostgreSQL/pgvector runtime; neither command/runtime was available |
-| PostgreSQL suite | Create disposable `dukaan_test` database and run with `TEST_DATABASE_URL` |
+| Compose startup | Docker Desktop/Compose; not installed. The API itself is verified on local PostgreSQL 17.11 + pgvector 0.8.7 (D029) |
 | n8n import/execution | Running n8n instance; manually import/execute the readiness definition |
 | Basic real WhatsApp | Meta app/test sender, allowed verified recipient, private access token/app secret/verify token, sender/account IDs, supported Graph version and webhook-only public HTTPS ingress; adapter/worker code is ready for this check |
 | AI conversation / RAG | Basic real messaging verification, reviewed provider comparison, selected LLM/embedding config and credentials, ingestion/tool/workflow implementation |

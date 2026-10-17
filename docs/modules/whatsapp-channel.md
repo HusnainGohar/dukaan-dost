@@ -143,7 +143,8 @@ timeouts, provider rejections and ambiguous/invalid responses without network ca
 Browser tests sign a fictional event and exercise the real inbox/recovery API.
 
 Run [setup checks](../setup.md). These fixtures are not real Meta delivery.
-PostgreSQL locks and deployment behavior remain unverified without that runtime.
+The full API suite, including these worker and lease tests, passes on a local
+PostgreSQL 17.11 test server (D029); deployment behavior remains unverified.
 Before adding AI, prove basic live messaging, then introduce job-scoped approved
 tools, bounded n8n execution, source-versioned pgvector retrieval and audited
 evidence. Do not give a model this seller administration token. Template sending,

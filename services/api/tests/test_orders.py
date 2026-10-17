@@ -1,5 +1,6 @@
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -441,3 +442,35 @@ def test_tracking_limit_is_shared_between_workers_and_stores_only_hashes(shop, d
             assert len(db.scalars(select(LookupFailure)).all()) == 1
     finally:
         engine.dispose()
+
+
+def test_concurrent_duplicate_submissions_create_one_order(shop, database_url):
+    config = Settings(
+        _env_file=None,
+        app_env="test",
+        database_url=database_url,
+        storefront_enabled=True,
+    )
+    items = [{"variant_id": KURTA, "quantity": 2}]
+    total = shop.post("/api/shop/cart/quote", json={"items": items}).json()["data"]["total_minor"]
+    with TestClient(create_app(config)) as second:
+        for _ in range(3):
+            request_id = str(uuid4())
+            start = Barrier(8)
+
+            def attempt(index, start=start, request_id=request_id):
+                start.wait()
+                client = shop if index % 2 else second
+                return order(client, items=items, total=total, request_id=request_id)
+
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(attempt, range(8)))
+            assert [r.status_code for r in results] == [201] * 8
+            assert len({r.json()["data"]["order_number"] for r in results}) == 1
+    engine = make_engine(database_url)
+    try:
+        with Session(engine) as db:
+            assert len(db.scalars(select(Order)).all()) == 3
+    finally:
+        engine.dispose()
+    assert stock(database_url, KURTA) == 12 - 3 * 2

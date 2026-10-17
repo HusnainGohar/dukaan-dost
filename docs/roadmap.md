@@ -83,7 +83,9 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
   SQLite-tested with separate limiter instances).
 - [x] Seller inbox shows each AI reply's sources (product, policy, order),
   model and prompt version, and marks failed web chat turns (D028).
-- [ ] Verify orders and the shared limiter on PostgreSQL.
+- [x] Full backend suite, concurrent duplicate orders, migrations (up/down/up) and
+  a 2-worker API verified on local PostgreSQL 17.11 + pgvector 0.8.7 (D029).
+- [ ] Docker Compose startup (Docker is not installed on the development machine).
 
 Real payments, courier integrations and production authentication/deployment are
 separate future milestones. The simulator is removed from the plan and source;

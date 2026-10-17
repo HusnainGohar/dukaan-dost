@@ -444,29 +444,32 @@ def router(
                 created_at=now,
                 updated_at=now,
             )
-            db.add(order)
-            db.flush()
-            for line in view.lines:
-                variant, _product = found[line.variant_id]
+            try:
+                db.add(order)
+                # PostgreSQL reports a concurrent duplicate request_id here, before commit.
+                db.flush()
+                for line in view.lines:
+                    variant, _product = found[line.variant_id]
+                    db.add(
+                        OrderItem(
+                            store_id=store_id,
+                            order_id=order.id,
+                            variant_id=line.variant_id,
+                            product_id=line.product_id,
+                            title=line.title,
+                            sku=variant.sku,
+                            size=line.size,
+                            color=line.color,
+                            unit_price_minor=line.unit_price_minor,
+                            quantity=line.quantity,
+                            line_total_minor=line.line_total_minor,
+                        )
+                    )
                 db.add(
-                    OrderItem(
-                        store_id=store_id,
-                        order_id=order.id,
-                        variant_id=line.variant_id,
-                        product_id=line.product_id,
-                        title=line.title,
-                        sku=variant.sku,
-                        size=line.size,
-                        color=line.color,
-                        unit_price_minor=line.unit_price_minor,
-                        quantity=line.quantity,
-                        line_total_minor=line.line_total_minor,
+                    OrderEvent(
+                        store_id=store_id, order_id=order.id, status="placed", created_at=now
                     )
                 )
-            db.add(
-                OrderEvent(store_id=store_id, order_id=order.id, status="placed", created_at=now)
-            )
-            try:
                 db.commit()
             except IntegrityError:
                 # A concurrent duplicate request on PostgreSQL loses the unique-key race.

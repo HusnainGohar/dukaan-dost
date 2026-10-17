@@ -75,14 +75,22 @@ in the [chatbot guide](storefront-chat.md#order-status-lookup-prompt-web-assista
 
 ## Verification and limits
 
-Verified locally on SQLite: backend tests in `test_orders.py` (quote, placement,
+Verified locally on SQLite and on PostgreSQL 17.11 with pgvector 0.8.7 (D029): backend tests in `test_orders.py` (quote, placement,
 idempotency, conflicts, stock races via conditional updates, status flow,
 restock, tracking privacy and rate limiting, store isolation) and the
 `checkout.spec.ts` browser flow (cart editing, checkout, receipt, wrong/right
 phone tracking, seller confirm/ship, sold-out/unavailable lines, stale quote).
 
-Not verified: PostgreSQL behavior including concurrent `IntegrityError` replay,
-the shared limiter on PostgreSQL or under real multi-process load (it is tested
-with two limiter instances on one SQLite database), real
+On PostgreSQL, `test_concurrent_duplicate_submissions_create_one_order` sends 8
+simultaneous identical submissions through two app instances: all receive the
+same receipt and one order is stored. It first exposed a bug: PostgreSQL raised the
+duplicate-key error at the order insert (flush), outside the recovery block, so 7
+of 8 got 409 `CONSTRAINT_CONFLICT`. Recovery now covers the whole write. A
+2-worker uvicorn API on PostgreSQL also placed an order and enforced the shared
+limit (6th wrong attempt returned 429).
+
+Limits: on PostgreSQL `write_lock` takes no lock, so the limiter's count check and
+insert are not atomic and a burst of parallel wrong guesses can briefly exceed
+five. Not verified: Docker Compose startup, production load, real
 payment/courier integration and WhatsApp ordering. The default COD policy text
 was updated by migration `0006` only when it still matched the original default.
