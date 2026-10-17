@@ -129,6 +129,7 @@ loads the last eight messages explicitly; storing history is not unlimited model
 
 Future migrations add multi-number mappings, knowledge chunks, tool audit
 and media. Migration `0006_orders` adds orders, order items and status events;
+`0007_lookup_failures` adds the shared hashed lookup-failure limiter table;
 carts stay client-side and quotes are computed per request, not stored.
 Avoid migrating unimplemented commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
 

@@ -7,7 +7,7 @@ from conftest import TOKEN
 from dukaan_api.config import Settings
 from dukaan_api.db import make_engine
 from dukaan_api.main import create_app
-from dukaan_api.models import Order, OrderEvent, Variant
+from dukaan_api.models import LookupFailure, Order, OrderEvent, Variant
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -407,5 +407,37 @@ def test_order_events_belong_to_order_store(shop, database_url):
         with Session(engine) as db:
             events = db.scalars(select(OrderEvent).where(OrderEvent.order_id == order_id)).all()
             assert {e.store_id for e in events} == {"demo-clothing"}
+    finally:
+        engine.dispose()
+
+
+def test_tracking_limit_is_shared_between_workers_and_stores_only_hashes(shop, database_url):
+    _, number = placed(shop)
+    shop.app_state.order_limiter.clear()
+    config = Settings(
+        _env_file=None,
+        app_env="test",
+        database_url=database_url,
+        storefront_enabled=True,
+    )
+    with TestClient(create_app(config)) as second:
+        for client in [shop, second, shop, second, shop]:
+            wrong = {"order_number": number, "phone": "03011234567"}
+            assert client.post("/api/shop/orders/track", json=wrong).status_code == 404
+        right = {"order_number": number, "phone": "03001234567"}
+        assert second.post("/api/shop/orders/track", json=right).status_code == 429
+    engine = make_engine(database_url)
+    try:
+        with Session(engine) as db:
+            rows = db.scalars(select(LookupFailure)).all()
+            assert len(rows) == 10
+            assert all(len(r.key_hash) == 64 and number not in r.key_hash for r in rows)
+            for row in rows:
+                row.created_at -= 16 * 60
+            db.commit()
+        assert shop.post("/api/shop/orders/track", json=right).status_code == 200
+        shop.app_state.order_limiter.fail("ip:test")
+        with Session(engine) as db:
+            assert len(db.scalars(select(LookupFailure)).all()) == 1
     finally:
         engine.dispose()

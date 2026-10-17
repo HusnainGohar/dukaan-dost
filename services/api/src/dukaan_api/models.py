@@ -6,8 +6,10 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     Text,
@@ -338,3 +340,17 @@ class WebTurn(Base):
     evidence_json: Mapped[str] = mapped_column(Text, default="[]")
     model_name: Mapped[str] = mapped_column(String(100))
     prompt_version: Mapped[str] = mapped_column(String(60))
+
+
+class LookupFailure(Base):
+    """Hashed failed order-lookup keys; rows older than the limiter window are pruned."""
+
+    __tablename__ = "lookup_failures"
+    __table_args__ = (
+        Index("ix_lookup_failures_key_time", "key_hash", "created_at"),
+        Index("ix_lookup_failures_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[float] = mapped_column(Float)

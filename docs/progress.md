@@ -15,7 +15,38 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
-## Chatbot order status lookup (17 October 2026, uncommitted)
+## Inbox AI sources, shared limiter, qwen3:4b comparison (17 October 2026, uncommitted)
+
+The user chose the first four remaining Version 0.1 items (D028).
+
+- **Inbox AI sources.** Each assistant web reply in the seller inbox has a
+  collapsed "AI reply · N sources" summary (product, policy or order sources from
+  its stored turn, model and prompt version). Seller replies are never labeled
+  AI; customer messages whose AI turn failed show Failed with the error code.
+- **Shared tracking limiter.** Track order and chatbot lookup failures are stored
+  in `lookup_failures` (migration `0007_lookup_failures`) as SHA-256 key hashes
+  plus timestamps, so all API workers share one 5-per-15-minute limit. Expired
+  rows are pruned. Unsalted hashes of short keys (IPv4) are guessable; the
+  15-minute pruning limits exposure.
+- **qwen3:4b comparison.** The download finished (2.5 GB). Three interleaved
+  six-case smoke runs per model on prompt `web-assistant-0.1.7`:
+  `qwen3:1.7b` routed **18/18**, median 4.2 s per case; `qwen3:4b` routed
+  **6/18** (only the order-status and handover cases, which skip the answer
+  model), median 70.3 s. A raw capture showed 4B choosing the correct plan, then
+  echoing the question as the reply and repeating filler text until the
+  600-token limit (`MODEL_RESPONSE_INCOMPLETE`). 4B is rejected for the current
+  prompt/schema; the preview stays on `qwen3:1.7b`. Not tried: prompt changes,
+  repeat penalties or other 4B settings.
+- **Roman Urdu grading tool.** `research/review_sheet.py` builds a blind CSV and
+  separate key under `research/private` and scores a filled sheet per model.
+  A sheet of the 18 `qwen3:1.7b` replies is ready for human grading; **no
+  grades exist yet**, so Roman Urdu and factual quality are still not accepted.
+
+Verification (local, SQLite, injected model fixtures for tests): backend tests
+for the inbox sources/failures, the two-instance shared limiter and the review
+sheet; browser inbox source assertions; real model runs as above.
+Not verified: PostgreSQL and real multi-process load.
+## Chatbot order status lookup (17 October 2026, published `eac70ca`)
 
 The user chose chatbot order lookup with order number plus mobile verification
 (D027, [chatbot guide](modules/storefront-chat.md)). Prompt `web-assistant-0.1.7`
@@ -33,7 +64,7 @@ browser-test TypeScript and Ruff. Real `qwen3:1.7b` on the preview: the
 six-case smoke runner routed 6/6 (new `order-status` case → `orders`), and a
 three-message chat (status question → order number → mobile) returned the
 verified status for the preview order. Language/factual review is still pending.
-Not verified: PostgreSQL and a shared multi-worker limiter.
+Not verified: PostgreSQL. (The limiter became shared under D028 above.)
 
 ## Cart, COD checkout and private tracking (17 October 2026, published `c887f7d`)
 
@@ -44,7 +75,7 @@ localStorage cart of variant IDs/quantities; server quote with flat
 `request_id` placement with conditional stock/price updates in one transaction;
 receipt with order number; seller Orders tab with confirm/ship/deliver/cancel
 (restock) and optimistic status checks; tracking by order number plus checkout
-mobile number with uniform not-found errors, per-process failure rate limiting
+mobile number with uniform not-found errors, failure rate limiting (per process until D028)
 and no name/phone/address in the view. Migration `0006_orders` adds the tables
 and updates only the original default COD policy text. Prompt
 `web-assistant-0.1.6` and the `orders_unavailable` reply pointed customers to the

@@ -49,7 +49,10 @@ export interface InboxMessage {
   delivery_state: string | null;
   error_code: string | null;
   attempts: number;
+  ai: { model_name: string; prompt_version: string; evidence: Evidence[] } | null;
 }
+
+export interface Evidence { type: string; id: string; version: string }
 
 export interface Inbox {
   conversation: Conversation;

@@ -1,3 +1,4 @@
+import json
 import logging
 import secrets
 import time
@@ -34,6 +35,7 @@ from dukaan_api.models import (
 from dukaan_api.orders import Limiter
 from dukaan_api.orders import router as orders_router
 from dukaan_api.schemas import (
+    AiReplyView,
     CatalogPage,
     ConversationMode,
     ConversationView,
@@ -158,7 +160,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         return config.storefront_store_id
 
     ShopId = Annotated[str, Depends(storefront_store)]
-    app.state.order_limiter = Limiter(attempts=5, window=15 * 60)
+    app.state.order_limiter = Limiter(database, attempts=5, window=15 * 60)
     app.include_router(
         orders_router(config, database, authorized_store, storefront_store, app.state.order_limiter)
     )
@@ -176,7 +178,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0006_orders":
+        if revision != "0007_lookup_failures":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":
@@ -416,12 +418,39 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             )
         ).all()
         by_message = {job.inbound_message_id: job for job in jobs}
+        turns = {
+            turn.inbound_message_id: turn
+            for turn in db.scalars(
+                select(WebTurn).where(
+                    WebTurn.store_id == store_id,
+                    WebTurn.conversation_id == conversation_id,
+                    WebTurn.inbound_message_id.in_(
+                        {row.reply_to_message_id or row.id for row in rows[:100]}
+                    ),
+                )
+            )
+        }
         messages = []
         for row in reversed(rows[:100]):
             job = by_message.get(row.reply_to_message_id or row.id)
+            turn = turns.get(row.reply_to_message_id or row.id)
             delivery = None
             if row.direction == "outbound" and job is not None and row.provider_message_id:
                 delivery = delivery_status(db, row, customer.channel_identity, job.phone_number_id)
+            ai = None
+            if (
+                turn is not None
+                and row.direction == "outbound"
+                and row.reply_to_message_id == turn.inbound_message_id
+                and not (row.provider_message_id or "").startswith("seller.")
+            ):
+                ai = AiReplyView(
+                    model_name=turn.model_name,
+                    prompt_version=turn.prompt_version,
+                    evidence=json.loads(turn.evidence_json),
+                )
+            # Web chat failures live on the turn, not a WhatsApp job.
+            web_failure = turn is not None and row.direction == "inbound" and turn.state == "failed"
             messages.append(
                 MessageView(
                     id=row.id,
@@ -431,10 +460,19 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
                     received_at=row.received_at,
                     provider_message_id=row.provider_message_id,
                     job_id=job.id if job is not None else None,
-                    processing_state=job.state if job is not None else None,
+                    processing_state=(
+                        job.state if job is not None else "failed" if web_failure else None
+                    ),
                     delivery_state=delivery,
-                    error_code=job.error_code if job is not None else None,
+                    error_code=(
+                        job.error_code
+                        if job is not None
+                        else turn.error_code
+                        if web_failure
+                        else None
+                    ),
                     attempts=job.attempts if job is not None else 0,
+                    ai=ai,
                 )
             )
         return success(

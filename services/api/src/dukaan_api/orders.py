@@ -5,19 +5,18 @@ import re
 import secrets
 import time
 from collections.abc import Callable
-from threading import Lock
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from dukaan_api.config import Settings
-from dukaan_api.models import Order, OrderEvent, OrderItem, Product, Variant
+from dukaan_api.models import LookupFailure, Order, OrderEvent, OrderItem, Product, Variant
 from dukaan_api.schemas import Envelope, InputModel, Money
 from dukaan_api.worker import write_lock
 
@@ -190,40 +189,45 @@ class SellerOrderView(TrackingView):
 
 
 class Limiter:
-    """Process-local failed-lookup limiter; a shared store is needed for multiple workers."""
+    """Failed-lookup limiter stored in the database, so all API workers share it.
 
-    def __init__(self, attempts: int, window: int, capacity: int = 10_000):
-        self.attempts, self.window, self.capacity = attempts, window, capacity
-        self.failures: dict[str, list[float]] = {}
-        self.lock = Lock()
+    Keys (client IP, order number) are stored only as SHA-256 hashes and rows are
+    deleted once they leave the window.
+    """
 
-    def _recent(self, key: str, now: float) -> list[float]:
-        recent = [t for t in self.failures.get(key, []) if now - t < self.window]
-        if recent:
-            self.failures[key] = recent
-        else:
-            self.failures.pop(key, None)
-        return recent
+    def __init__(self, engine: Engine, attempts: int, window: int):
+        self.engine, self.attempts, self.window = engine, attempts, window
+
+    @staticmethod
+    def _hash(key: str) -> str:
+        return hashlib.sha256(f"dukaan-lookup:{key}".encode()).hexdigest()
 
     def blocked(self, *keys: str) -> bool:
-        now = time.monotonic()
-        with self.lock:
-            return any(len(self._recent(key, now)) >= self.attempts for key in keys)
+        since = time.time() - self.window
+        with Session(self.engine) as db:
+            counts = db.execute(
+                select(LookupFailure.key_hash, func.count())
+                .where(
+                    LookupFailure.key_hash.in_([self._hash(k) for k in keys]),
+                    LookupFailure.created_at > since,
+                )
+                .group_by(LookupFailure.key_hash)
+            ).all()
+        return any(count >= self.attempts for _, count in counts)
 
     def fail(self, *keys: str) -> None:
-        now = time.monotonic()
-        with self.lock:
-            if len(self.failures) >= self.capacity:
-                for key in list(self.failures):
-                    self._recent(key, now)
-                while len(self.failures) >= self.capacity:
-                    self.failures.pop(next(iter(self.failures)))
-            for key in keys:
-                self.failures.setdefault(key, []).append(now)
+        now = time.time()
+        with Session(self.engine) as db:
+            write_lock(db)
+            db.execute(delete(LookupFailure).where(LookupFailure.created_at <= now - self.window))
+            db.add_all(LookupFailure(key_hash=self._hash(k), created_at=now) for k in keys)
+            db.commit()
 
     def clear(self) -> None:
-        with self.lock:
-            self.failures.clear()
+        with Session(self.engine) as db:
+            write_lock(db)
+            db.execute(delete(LookupFailure))
+            db.commit()
 
 
 def find_order(db: Session, store_id: str, number: str, phone: str) -> Order | None:

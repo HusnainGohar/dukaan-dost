@@ -91,7 +91,8 @@ not_applicable`, never a fake pgvector success.
 synthetic and prices are integer minor units: `249950` = PKR 2,499.50.
 The seed command is idempotent and preserves edits; it is not a reset command.
 Run `alembic upgrade head` on existing databases before restarting the API.
-Head `0006_orders` adds order tables and includes default-only upgrades for the
+Head `0007_lookup_failures` adds the shared hashed tracking-failure table;
+`0006_orders` adds order tables and includes default-only upgrades for the
 Rang Clothing shop name and six sample policies (COD text updated again in 0006). Custom names/text stay unchanged. Migrated policy
 content increments its source version; fresh seed content starts at version 1.
 These data migrations intentionally do not reverse copy/version changes on downgrade.

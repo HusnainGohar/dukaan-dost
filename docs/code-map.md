@@ -6,7 +6,7 @@
 | Persistence | `models.py`, `db.py:make_engine`, `services/api/migrations/versions/0001_foundation.py` | [Catalog API](modules/catalog-api.md) |
 | Fixtures | `services/api/src/dukaan_api/seed.py:seed`, `data/demo/catalog.json` | [Catalog API](modules/catalog-api.md) |
 | Sample copy upgrades | `services/api/migrations/versions/0004_store_name.py`, `0005_policy_copy.py`, default-only COD text in `0006_orders.py`; preservation/version tests in `test_foundation.py` | [Customer storefront](modules/customer-storefront.md) |
-| Cart, COD orders, tracking | `services/api/src/dukaan_api/orders.py:router`, `Order`/`OrderItem`/`OrderEvent` in `models.py`, `0006_orders.py`; `apps/web/src/cart.ts`, `Checkout.tsx`, `Orders.tsx`; checks in `tests/test_orders.py`, `apps/web/tests/checkout.spec.ts` | [Orders](modules/orders.md) |
+| Cart, COD orders, tracking | `services/api/src/dukaan_api/orders.py:router`, `Order`/`OrderItem`/`OrderEvent` in `models.py`, `0006_orders.py`, shared `Limiter`/`LookupFailure` with `0007_lookup_failures.py`; `apps/web/src/cart.ts`, `Checkout.tsx`, `Orders.tsx`; checks in `tests/test_orders.py`, `apps/web/tests/checkout.spec.ts` | [Orders](modules/orders.md) |
 | API checks | `services/api/tests/conftest.py`, `test_foundation.py` | [Setup](setup.md) |
 | WhatsApp intake | `services/api/src/dukaan_api/whatsapp.py:router`, `ingest`; `migrations/versions/0002_whatsapp.py` | [Channel](modules/whatsapp-channel.md) |
 | Durable delivery | `services/api/src/dukaan_api/worker.py:Worker`, `delivery.py:WhatsAppSender` | [Channel](modules/whatsapp-channel.md) |
@@ -20,14 +20,14 @@
 | Local shared assistant | `services/api/src/dukaan_api/assistant.py:respond`, `Ollama`, `Plan`, `Answer`; chat order status via `order_details`, `lookup` and `orders.find_order` | [Storefront chatbot](modules/storefront-chat.md) |
 | Chat checks | `services/api/tests/test_web_chat.py`, `apps/web/tests/web-chat.spec.ts`; labelled model fixture in `tests/serve_api.py` | [Storefront chatbot](modules/storefront-chat.md) |
 | Chat reset/focus UX | Anchored nonmodal confirmation popover, outside/Escape dismissal and focus restoration in `apps/web/src/Chat.tsx`; full composer focus ring and popover styles in `storefront.css`; desktop/mobile coverage in `tests/web-chat.spec.ts` | [Storefront chatbot](modules/storefront-chat.md) |
-| Inbox UI | `apps/web/src/Inbox.tsx`; scoped detail/mode/job routes in `main.py` | [Seller dashboard](modules/seller-dashboard.md) |
+| Inbox UI | `apps/web/src/Inbox.tsx` (`AiSources`); scoped detail/mode/job routes and WebTurn AI/failure join in `main.py`; `AiReplyView` in `schemas.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Browser checks | `apps/web/playwright.config.ts`, `tests/seller.spec.ts`, `tests/serve_api.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Deployment | `infra/compose.yaml`, `infra/Dockerfile.api`, root `.env.example` | [Infrastructure](modules/infrastructure.md) |
 | Development webhook tunnel | `services/api/src/dukaan_api/webhook_gateway.py`, `services/api/tests/test_webhook_gateway.py` | [WhatsApp setup](whatsapp-setup.md) |
 | n8n | `workflows/n8n/foundation-health.json` | [Workflow instructions](../workflows/n8n/README.md) |
 | AI boundary | `ai/README.md` | [Architecture](architecture.md) |
 | Research | `research/validate.py`, `research/datasets/development.json`, `research/experiment_manifest.json` | [Protocol](../research/protocol.md) |
-| Assistant smoke runner | `research/smoke_chat.py`, `services/api/tests/test_chat_smoke.py`; real synthetic runs only under ignored `research/private` | [Storefront chatbot](modules/storefront-chat.md) |
+| Assistant smoke runner | `research/smoke_chat.py`, blind grading `research/review_sheet.py`, `services/api/tests/test_chat_smoke.py`; real synthetic runs only under ignored `research/private` | [Storefront chatbot](modules/storefront-chat.md) |
 
 There are no embedding or media-processing entry points yet. Chat uses
 direct catalog/policy lookup, not vector RAG or an n8n agent, and cannot read orders. The storefront and

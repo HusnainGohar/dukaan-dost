@@ -159,6 +159,11 @@ test("web chat persists real API history and supports seller takeover/reply", as
     return (await response.json()).data.conversation_id as string;
   });
   await seller.getByRole("button", { name: new RegExp(`Website / ${conversationId.slice(0, 8)}`) }).click();
+  const sourced = seller.locator(".inbox-ai").first();
+  await sourced.getByText(/AI reply · 1 source/).click();
+  await expect(sourced.getByText(/^Policy: .+ \(v\d+\)$/)).toBeVisible();
+  await expect(sourced.getByText(/web-assistant-/)).toBeVisible();
+  await expect(seller.locator(".inbox-ai").last().getByText("AI reply · no sources")).toBeVisible();
   await seller.getByLabel("Reply to website customer").fill("Seller fixture: I can help.");
   await seller.getByRole("button", { name: "Send seller reply", exact: true }).click();
   await expect(seller.getByText("Seller fixture: I can help.", { exact: true })).toBeVisible();

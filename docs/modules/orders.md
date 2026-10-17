@@ -54,6 +54,12 @@ Customer routes report 503 `STOREFRONT_DISABLED` when the storefront is off.
 - Tracking requires both order number and mobile number and returns the same
   404 `ORDER_NOT_FOUND` for an unknown order or a wrong phone. Five failures per
   client IP or per order number in 15 minutes return 429 `TRACKING_RATE_LIMITED`.
+  Under D028 failures are stored in the `lookup_failures` table (migration
+  `0007_lookup_failures`) so every API worker shares one count. Rows hold only a
+  SHA-256 hash of the IP or order key and a timestamp; rows older than the window
+  are pruned on each failure and all rows for a key are cleared after a success.
+  The hashes are unsalted, so short keys such as IPv4 addresses could be guessed;
+  pruning after 15 minutes limits that exposure.
   The view omits name, phone and address and states `tracking_source:
   "seller_updates"`; the UI says this is not live courier tracking.
 - Logs record order IDs and statuses only, never customer details.
@@ -64,7 +70,7 @@ The chatbot cannot place or change orders. Under D027 it can report status: the
 backend extracts the order number and checkout mobile from customer messages and
 calls the shared `find_order(db, store_id, number, phone)` helper also used by
 `POST /api/shop/orders/track`, with the same uniform not-found reply and the same
-limiter instance. Replies omit name, mobile, address, city and notes. Details are
+database-backed limiter. Replies omit name, mobile, address, city and notes. Details are
 in the [chatbot guide](storefront-chat.md#order-status-lookup-prompt-web-assistant-017-d027).
 
 ## Verification and limits
@@ -76,6 +82,7 @@ restock, tracking privacy and rate limiting, store isolation) and the
 phone tracking, seller confirm/ship, sold-out/unavailable lines, stale quote).
 
 Not verified: PostgreSQL behavior including concurrent `IntegrityError` replay,
-a shared limiter for multiple API workers (the limiter is per process), real
+the shared limiter on PostgreSQL or under real multi-process load (it is tested
+with two limiter instances on one SQLite database), real
 payment/courier integration and WhatsApp ordering. The default COD policy text
 was updated by migration `0006` only when it still matched the original default.

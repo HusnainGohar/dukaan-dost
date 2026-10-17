@@ -38,8 +38,11 @@ The server, not the browser, selects the store.
 - Website conversations support manual seller replies in human mode. One reply
   composer is shown per conversation; request UUIDs prevent duplicate retries.
   Takeover cancels unfinished web generations, including across a quick resume.
-  Customer chat shows source references/model metadata; the seller inbox does not
-  yet display the tool/evidence audit.
+  Each assistant web reply has a collapsed "AI reply · N sources" summary (D028)
+  listing the product, policy or order sources stored on its turn plus model and
+  prompt version; fixed replies say no store data was used. Seller replies are
+  never labeled AI. Customer messages whose AI turn failed show Failed with the
+  error code.
 - Orders lists storefront COD orders (status filter, refresh) with a detail panel:
   customer contact and address, lines, totals, status history and Confirm order,
   Mark shipped, Mark delivered and two-step Cancel order actions. Stale updates
@@ -75,7 +78,7 @@ are test fixtures only, not a real Meta event or phone conversation.
 
 Run `npm.cmd run test:e2e` with 8000/5173 free. The current runner targets Windows
 and uses the root virtual environment. Adapt launcher paths explicitly for Linux CI.
-Add polling/events, inbox AI evidence and authenticated seller sessions in their
+Add polling/events and authenticated seller sessions in their
 scheduled phases. Decision D023 advances the storefront and shared customer chat;
 catalog browsing remains read-only, while [local chat](storefront-chat.md) is
 implemented with product/policy tools. Storefront COD orders are managed in the

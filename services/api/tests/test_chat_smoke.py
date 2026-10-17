@@ -1,3 +1,5 @@
+import csv
+import json
 import runpy
 import sys
 
@@ -61,3 +63,45 @@ def test_smoke_refuses_raw_output_outside_ignored_directory(monkeypatch, tmp_pat
         SMOKE["main"]()
     assert failure.value.code == 2
     assert not output.exists()
+
+
+REVIEW = runpy.run_path(str(ROOT / "research" / "review_sheet.py"))
+
+
+def test_review_sheet_is_blind_private_and_scores_grades(monkeypatch, tmp_path):
+    private = tmp_path / "private"
+    private.mkdir()
+    monkeypatch.setitem(REVIEW["private"].__globals__, "PRIVATE", private)
+    inputs = []
+    for model, action in [("model-a:1b", "products"), ("model-b:4b", "orders")]:
+        path = private / f"{model.replace(':', '-')}.jsonl"
+        records = [
+            {"type": "run", "model": model},
+            {
+                "type": "case",
+                "case": {"id": "price", "query": "Price?", "review": "PKR 1"},
+                "plan": {"action": action},
+                "reply": f"jawab {action}",
+                "routing_match": action == "products",
+                "seconds": 2.0,
+                "error_code": None,
+            },
+        ]
+        path.write_text("\n".join(json.dumps(r) for r in records), encoding="utf-8")
+        inputs.append(str(path))
+    sheet, key = private / "sheet.csv", private / "key.csv"
+    build = ["build", "--inputs", *inputs, "--sheet", str(sheet), "--key", str(key)]
+    assert REVIEW["main"](build) == 0
+    text = sheet.read_text(encoding="utf-8")
+    assert "model-a" not in text and "model-b" not in text
+    rows = list(csv.DictReader(sheet.open(encoding="utf-8")))
+    assert sorted(r["fixed_text"] for r in rows) == ["no", "yes"]
+    for row in rows:
+        row.update(roman_urdu_1_to_5="4", facts_correct_y_n="y", unsupported_claim_y_n="n")
+    with sheet.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    REVIEW["main"](["score", "--sheet", str(sheet), "--key", str(key)])
+    with pytest.raises(SystemExit):
+        REVIEW["main"](["score", "--sheet", str(tmp_path / "public.csv"), "--key", str(key)])

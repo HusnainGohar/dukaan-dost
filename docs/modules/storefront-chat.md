@@ -169,7 +169,7 @@ ownership verification. Do not enter private information.
 actual shared assistant and an already-installed local Ollama model. It uses a
 disposable seeded SQLite database, not the seller's saved database or private
 chats. Cases cover price/stock, exchange, delivery, unavailable tracking, requested
-English and handover. It does not download a model or change the preview's model.
+English and handover (the unavailable-tracking case became `order-status`). It does not download a model or change the preview's model.
 
 ```powershell
 .\.venv\Scripts\python research\smoke_chat.py --model qwen3:1.7b --output research\private\smoke-1.7b.jsonl
@@ -184,8 +184,14 @@ checks matched. Factual/language review remains pending and quality acceptance
 is always false until separately reviewed. This is not a held-out evaluation,
 latency benchmark, migration test, vector RAG or n8n/WhatsApp acceptance.
 
+For human review, `research/review_sheet.py build` merges several run files into
+a blind CSV (grouped by question, shuffled within each) (model names hidden, fixed-text replies marked) and a
+separate key; both must stay in `research/private`. Reviewers fill the Roman Urdu
+1-5, facts correct y/n and unsupported claim y/n columns, then
+`review_sheet.py score` reports routing, median time and grades per model.
+
 Follow [setup](../setup.md#local-ollama-chat) and migrate existing data to
-head (`0006_orders`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
+head (`0007_lookup_failures`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
 explicitly leaves chat disabled because container loopback is not the host's
 Ollama endpoint.
 
@@ -217,7 +223,7 @@ without calling the model. Otherwise the planner may choose the `orders` action
 `assistant.lookup` then asks for whichever detail is missing, or calls
 `orders.find_order` scoped to the server-configured store. Unknown numbers and
 wrong mobiles get one identical reply and count as failures in the same
-`app.state.order_limiter` used by Track order (keys `ip:<client>` and
+database-backed `app.state.order_limiter` (D028) used by Track order (keys `ip:<client>` and
 `order:<number>`), so chat and the tracking page share one 5-per-15-minute limit.
 A match returns a deterministic Roman Urdu reply with the order number, status,
 placed date (Pakistan time), up to five item lines and the COD total, plus the

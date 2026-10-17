@@ -79,7 +79,11 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
 - [x] Chatbot order status lookup (D027): backend-extracted order number plus
   checkout mobile, shared verification helper and limiter, deterministic
   private-safe reply without a model call for the lookup itself.
-- [ ] Verify orders on PostgreSQL and a multi-worker tracking limiter.
+- [x] Database-backed tracking limiter shared by API workers (D028; hashed keys,
+  SQLite-tested with separate limiter instances).
+- [x] Seller inbox shows each AI reply's sources (product, policy, order),
+  model and prompt version, and marks failed web chat turns (D028).
+- [ ] Verify orders and the shared limiter on PostgreSQL.
 
 Real payments, courier integrations and production authentication/deployment are
 separate future milestones. The simulator is removed from the plan and source;
@@ -105,7 +109,8 @@ the storefront is the customer development interface.
 - [ ] Accept Roman Urdu responses/language switching on reviewed cases; local
   prompts, explicit clarification and web human path are implemented, not benchmarked.
 - [x] Durable text-reply/outbox jobs, bounded retry and recovery; accepted/send/delivery states distinguished.
-- [ ] Approved template sending, AI evidence display and end-to-end n8n agent integration.
+- [ ] Approved template sending and end-to-end n8n agent integration (web chat AI
+  evidence display is done under D028).
 - [ ] Real phone acceptance: context, live stock changes, replay, isolation and failure recovery.
 - [ ] Approval and authorized release package.
 

@@ -524,3 +524,30 @@ def test_order_details_extraction_ignores_unrelated_numbers():
         {"role": "user", "content": "923001234567"},
     ]
     assert order_details(history) == (None, "03001234567", True)
+
+
+def test_seller_inbox_shows_ai_sources_and_web_failures(chat):
+    client, model, _ = chat
+    headers = start(client)
+    data = send(client, headers).json()["data"]
+    seller = {"Authorization": f"Bearer {TOKEN}"}
+    url = f"/api/conversations/{data['conversation_id']}"
+    messages = client.get(url, headers=seller).json()["data"]["messages"]
+    assert messages[0]["ai"] is None
+    assert messages[1]["ai"] == {
+        "model_name": "qwen3:1.7b",
+        "prompt_version": PROMPT_VERSION,
+        "evidence": [{"type": "product", "id": "classic-black-kurta", "version": "live"}],
+    }
+    model.failure = "MODEL_UNAVAILABLE"
+    assert send(client, headers, "Aur kya hai?").status_code == 503
+    failed = client.get(url, headers=seller).json()["data"]["messages"][-1]
+    assert (failed["processing_state"], failed["error_code"]) == ("failed", "MODEL_UNAVAILABLE")
+    assert failed["job_id"] is None and failed["ai"] is None
+    client.patch(f"{url}/mode", headers=seller, json={"mode": "human"})
+    reply = client.post(
+        f"{url}/reply", headers=seller, json={"text": "Seller here", "request_id": str(uuid4())}
+    )
+    assert reply.status_code == 200
+    last = client.get(url, headers=seller).json()["data"]["messages"][-1]
+    assert last["text"] == "Seller here" and last["ai"] is None

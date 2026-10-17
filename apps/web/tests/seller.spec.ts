@@ -140,7 +140,7 @@ test("truncated inbox keeps recovery on a visible outbound attempt", async ({ pa
       id: `fixture-attempt-${index}`, direction: "outbound", message_type: "text",
       text: "Fictional truncated-history presentation fixture", received_at: "2026-10-14T12:00:00Z",
       provider_message_id: null, job_id: 1, attempts: 1,
-      processing_state: "uncertain", delivery_state: null, error_code: "WHATSAPP_TRANSPORT_UNCERTAIN",
+      processing_state: "uncertain", delivery_state: null, error_code: "WHATSAPP_TRANSPORT_UNCERTAIN", ai: null,
     })),
   };
   const envelope = { status: "success", error_code: null, request_id: "fictional-browser-fixture" };

@@ -146,6 +146,18 @@ class JobAction(InputModel):
     acknowledge_unknown_outcome: bool = False
 
 
+class EvidenceView(BaseModel):
+    type: str
+    id: str
+    version: str
+
+
+class AiReplyView(BaseModel):
+    model_name: str
+    prompt_version: str
+    evidence: list[EvidenceView]
+
+
 class MessageView(BaseModel):
     id: str
     direction: str
@@ -158,6 +170,7 @@ class MessageView(BaseModel):
     delivery_state: str | None = None
     error_code: str | None = None
     attempts: int = 0
+    ai: AiReplyView | None = None
 
 
 class InboxView(BaseModel):

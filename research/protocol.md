@@ -87,7 +87,10 @@ It records all replies/plans/errors and model/source provenance under ignored
 `research/private`; use a unique output name. Routing/source assertions do not
 score Roman Urdu or factual accuracy. This runner does not execute the registered
 A-D conditions, complete human annotation or change `experiments_run: false` in
-the research manifest. See the [chatbot guide](../docs/modules/storefront-chat.md).
+the research manifest. `review_sheet.py` builds a blind private grading sheet
+from several run files and scores the filled sheet per model; this is engineering
+review, not the registered annotation protocol. See the
+[chatbot guide](../docs/modules/storefront-chat.md).
 
 After any fixture edit regenerate the manifest and review it. Before final runs,
 add a frozen test manifest, experiment runner, scoring rubric, result schema and

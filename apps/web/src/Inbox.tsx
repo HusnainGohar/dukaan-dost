@@ -1,6 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, message } from "./api";
-import type { Conversation, Inbox, InboxMessage } from "./api";
+import type { Conversation, Evidence, Inbox, InboxMessage } from "./api";
+
+const SOURCE_LABELS: Record<string, string> = { product: "Product", policy: "Policy", order: "Order" };
+
+function sourceText(source: Evidence): string {
+  const label = SOURCE_LABELS[source.type] ?? source.type;
+  if (source.type === "product") return `${label}: ${source.id} (live catalog)`;
+  if (source.type === "order") return `${label}: ${source.id} · ${source.version} (number + mobile verified)`;
+  return `${label}: ${source.id} (v${source.version})`;
+}
+
+function AiSources({ ai }: { ai: NonNullable<InboxMessage["ai"]> }) {
+  return <details className="inbox-ai">
+    <summary>AI reply · {ai.evidence.length ? `${ai.evidence.length} source${ai.evidence.length > 1 ? "s" : ""}` : "no sources"}</summary>
+    {ai.evidence.length ? <ul>{ai.evidence.map((source) =>
+      <li key={`${source.type}:${source.id}`}>{sourceText(source)}</li>)}</ul>
+      : <p>Fixed reply (clarification, handover or order details request); no store data used.</p>}
+    <small>{ai.model_name} · {ai.prompt_version}</small>
+  </details>;
+}
 
 function WebReply({ token, conversationId, onChange }: {
   token: string; conversationId: string; onChange: () => void;
@@ -168,6 +187,7 @@ export default function ConversationInbox({ token }: { token: string }) {
                 {item.attempts > 0 && <small>{item.attempts} send attempt(s)</small>}
               </div>
               {item.error_code && <p className="error">{item.error_code}</p>}
+              {item.ai && <AiSources ai={item.ai} />}
               {item.job_id !== null && recoveryAnchors.get(item.job_id) === item.id &&
                 <Recovery item={item} token={token} onChange={refresh} />}
             </article>)}
