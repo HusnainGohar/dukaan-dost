@@ -5,17 +5,20 @@
 | API | `services/api/src/dukaan_api/main.py:create_app`, `config.py:Settings` | [Catalog API](modules/catalog-api.md) |
 | Persistence | `models.py`, `db.py:make_engine`, `services/api/migrations/versions/0001_foundation.py` | [Catalog API](modules/catalog-api.md) |
 | Fixtures | `services/api/src/dukaan_api/seed.py:seed`, `data/demo/catalog.json` | [Catalog API](modules/catalog-api.md) |
+| Sample copy upgrades | `services/api/migrations/versions/0004_store_name.py`, `0005_policy_copy.py`; preservation/version tests in `test_foundation.py` | [Customer storefront](modules/customer-storefront.md) |
 | API checks | `services/api/tests/conftest.py`, `test_foundation.py` | [Setup](setup.md) |
 | WhatsApp intake | `services/api/src/dukaan_api/whatsapp.py:router`, `ingest`; `migrations/versions/0002_whatsapp.py` | [Channel](modules/whatsapp-channel.md) |
 | Durable delivery | `services/api/src/dukaan_api/worker.py:Worker`, `delivery.py:WhatsAppSender` | [Channel](modules/whatsapp-channel.md) |
 | Channel checks | `services/api/tests/test_whatsapp.py`, `test_delivery.py` | [Channel](modules/whatsapp-channel.md) |
 | Seller UI | `apps/web/src/App.tsx`, `ProductEditor.tsx`, `api.ts`, `styles.css` | [Seller dashboard](modules/seller-dashboard.md) |
 | Shared branding | `apps/web/public/brand/dukaan-dost.svg`, `apps/web/src/Logo.tsx`, `apps/web/index.html` | [Visual identity](branding.md) |
+| UI icons | Pinned `lucide-react` in `apps/web/package.json`; direct imports in `Chat.tsx`, `Storefront.tsx`, `App.tsx`; `.icon-label` in `styles.css` | [Visual identity](branding.md) |
 | Customer storefront | `apps/web/src/main.tsx`, `Storefront.tsx`, `storefront.css`; `/api/shop/*` in `services/api/src/dukaan_api/main.py`, `Shop*View` in `schemas.py` | [Customer storefront](modules/customer-storefront.md) |
-| Storefront checks | `services/api/tests/test_storefront.py`, `apps/web/tests/storefront.spec.ts` | [Customer storefront](modules/customer-storefront.md) |
-| Storefront chat | `apps/web/src/Chat.tsx`, `services/api/src/dukaan_api/web_chat.py`; `WebSession`/`WebTurn` in `models.py`, migration `0003_web_chat.py` | [Storefront chatbot](modules/storefront-chat.md) |
+| Storefront checks | `services/api/tests/test_storefront.py`, `apps/web/tests/storefront.spec.ts` (including inset search layout, 350 ms debounce, clear and page reset) | [Customer storefront](modules/customer-storefront.md) |
+| Storefront chat | Fixed launcher/native modal, welcome, pending-bubble reconciliation, message entrances, typing feedback and scroll following in `apps/web/src/Chat.tsx`; motion/reduced-motion styles in `storefront.css`; `services/api/src/dukaan_api/web_chat.py`; `WebSession`/`WebTurn` in `models.py`, migration `0003_web_chat.py` | [Storefront chatbot](modules/storefront-chat.md) |
 | Local shared assistant | `services/api/src/dukaan_api/assistant.py:respond`, `Ollama`, `Plan`, `Answer` | [Storefront chatbot](modules/storefront-chat.md) |
 | Chat checks | `services/api/tests/test_web_chat.py`, `apps/web/tests/web-chat.spec.ts`; labelled model fixture in `tests/serve_api.py` | [Storefront chatbot](modules/storefront-chat.md) |
+| Chat reset/focus UX | Anchored nonmodal confirmation popover, outside/Escape dismissal and focus restoration in `apps/web/src/Chat.tsx`; full composer focus ring and popover styles in `storefront.css`; desktop/mobile coverage in `tests/web-chat.spec.ts` | [Storefront chatbot](modules/storefront-chat.md) |
 | Inbox UI | `apps/web/src/Inbox.tsx`; scoped detail/mode/job routes in `main.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Browser checks | `apps/web/playwright.config.ts`, `tests/seller.spec.ts`, `tests/serve_api.py` | [Seller dashboard](modules/seller-dashboard.md) |
 | Deployment | `infra/compose.yaml`, `infra/Dockerfile.api`, root `.env.example` | [Infrastructure](modules/infrastructure.md) |

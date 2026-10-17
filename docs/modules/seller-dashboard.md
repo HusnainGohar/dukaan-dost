@@ -41,7 +41,12 @@ The server, not the browser, selects the store.
   Customer chat shows source references/model metadata; the seller inbox does not
   yet display the tool/evidence audit.
 - Orders is explicitly a planned 0.2 shell with no mock orders or sales numbers.
-- Policies show real fictional store content and source IDs.
+- Policies show persisted sample store content, visible source versions and
+  source IDs under Policy reference.
+- Product-oriented workspace/access labels retain a collapsed About workspace
+  access disclosure explaining development-only authentication. Inbox Channel
+  information distinguishes experimental website AI from connection-test WhatsApp
+  behavior and its blocked delivery. No mock metrics or commerce claims are added.
 
 ## Errors and dependencies
 

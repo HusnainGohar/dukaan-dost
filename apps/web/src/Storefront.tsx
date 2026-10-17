@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { api, message, money } from "./api";
 import type { Policy, ShopCatalogPage, ShopProduct, Store } from "./api";
 import Logo from "./Logo";
@@ -45,7 +45,7 @@ function ProductDetail({ product }: { product: ShopProduct }) {
           <span>{selected.size} / {selected.color} — {selected.available ? "In stock" : "Out of stock"}</span></> :
           <span>Select a variant to see its current price and availability.</span>}
       </div>
-      <p className="shop-notice">Browsing is ready. Cart, COD checkout and order tracking are not enabled yet.
+      <p className="shop-notice">Explore your options. Checkout and order tracking are not available yet.
         Prices and availability are checked when you load or refresh this page, not reserved.</p>
     </div>
   </article>;
@@ -63,9 +63,22 @@ export default function Storefront() {
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const results = useRef<HTMLDivElement>(null);
+  const [loadingHeight, setLoadingHeight] = useState<number>();
+
+  useEffect(() => {
+    const nextQuery = searchInput.trim();
+    if (nextQuery === query) return;
+    const timeout = window.setTimeout(() => {
+      setQuery(nextQuery);
+      setOffset(0);
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [searchInput, query]);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoadingHeight(results.current?.getBoundingClientRect().height);
     setLoading(true);
     setError("");
     const options = { signal: controller.signal };
@@ -88,17 +101,10 @@ export default function Storefront() {
     return () => controller.abort();
   }, [productId, query, offset, reload]);
 
-  function search(event: FormEvent) {
-    event.preventDefault();
-    setQuery(searchInput.trim());
-    setOffset(0);
-    setReload((value) => value + 1);
-  }
-
   const ready = !loading && !error;
 
   return <div className="shop">
-    <div className="shop-announcement">LOCAL DEMO · Fictional shop &amp; inventory · Browsing only</div>
+    <div className="shop-announcement">Thoughtfully chosen. Effortlessly explored.</div>
     <header className="shop-header">
       <a className="shop-brand" href="/shop"><Logo />
         <span>{store?.name ?? "Dukaan Dost"}<small>Your everyday, thoughtfully chosen.</small></span></a>
@@ -113,40 +119,53 @@ export default function Storefront() {
           <h1>Find your next<br /><em>everyday favourite.</em></h1>
           <p>Cotton classics, easy layers and a little festive detail.
             Explore the shop, then choose your size and colour.</p>
-          <a className="shop-cta" href="#collection">Explore the collection &gt;</a>
+          <a className="shop-cta icon-label" href="#collection">Explore the collection <ArrowRight size={18} aria-hidden="true" /></a>
         </div>
         <div className="shop-hero-card">
           <span className="tag">A LITTLE LESS GUESSWORK</span>
-          <h2>Real catalog.<br />Clear choices.</h2>
-          <p>Prices and availability come from the same backend your seller updates.</p>
+          <h2>Your style.<br />Clear choices.</h2>
+          <p>Explore sizes, colours and current availability, all in one place.</p>
           <span className="shop-script">Aap ki dukaan ka digital saathi.</span>
         </div>
       </section>}
       <section id="collection" className="shop-collection" aria-label="Shop collection">
         <div className="shop-section-heading">
           <div><p className="eyebrow">STRAIGHT FROM THE SHOP</p>
-            {productId ? <a href="/shop">&lt; Back to collection</a> : <h2>Explore the collection</h2>}
+            {productId ? <a className="icon-label" href="/shop"><ArrowLeft size={18} aria-hidden="true" />Back to collection</a> : <h2>Explore the collection</h2>}
           </div>
-          <button className="secondary" disabled={loading} onClick={() => setReload((value) => value + 1)}>
-            Refresh catalog
+          <button className="secondary icon-label" disabled={loading} onClick={() => setReload((value) => value + 1)}>
+            <RefreshCw size={16} aria-hidden="true" />Refresh catalog
           </button>
         </div>
-        {!productId && <form className="shop-search" onSubmit={search}>
-          <label>Search products<input type="search" maxLength={200} value={searchInput}
-            placeholder="Try black kurta or cotton" onChange={(event) => setSearchInput(event.target.value)} /></label>
-          <button>Search</button>
-        </form>}
-        {loading && <p role="status">Loading current shop information...</p>}
+        {!productId && <div className="shop-search" role="search" aria-label="Search collection">
+          <label htmlFor="shop-product-search">Search products</label>
+          <div className="shop-search-field">
+            <Search size={20} aria-hidden="true" />
+            <input id="shop-product-search" type="search" maxLength={200} value={searchInput}
+              placeholder="Search products, styles or colours"
+              onChange={(event) => setSearchInput(event.target.value)} />
+          </div>
+        </div>}
+        {loading && <div className="shop-loading" style={{ minHeight: loadingHeight }}>
+          <p className="muted" role="status">Loading current shop information...</p>
+          {!productId && <div className="shop-grid" aria-hidden="true">
+            {Array.from({ length: catalog?.items.length || 9 }, (_, index) =>
+              <div className="shop-product-skeleton" key={index}>
+                <div className="shop-skeleton-art" /><div className="shop-skeleton-copy"><span /><span /><span /></div>
+              </div>)}
+          </div>}
+        </div>}
         {error && <div className="error panel" role="alert"><h2>Could not load the shop</h2>
-          <p>{error}</p><p>If STOREFRONT_DISABLED appears, enable the local storefront on the backend.</p>
+          <p>{error}</p><p>Please try again. If the shop is unavailable, contact the seller.</p>
           <button onClick={() => setReload((value) => value + 1)}>Retry</button></div>}
         {productId && product && <div hidden={!ready}><ProductDetail key={product.id} product={product} /></div>}
-        {ready && !productId && catalog && <>
+        {ready && !productId && catalog && <div className="shop-results" ref={results}>
           <p className="muted" role="status">{catalog.total === 0 ? "No matching products. Try another search." :
             catalog.items.length === 0 ? "No products on this page. Go back to the previous page." :
               `${offset + 1}-${offset + catalog.items.length} of ${catalog.total} products`}</p>
           <div className="shop-grid">
-            {catalog.items.map((item) => <a className="shop-product" key={item.id}
+            {catalog.items.map((item, index) => <a className="shop-product" key={item.id}
+              style={{ animationDelay: `${Math.min(index, 5) * 35}ms` }}
               href={`/shop?product=${encodeURIComponent(item.id)}`} aria-label={`View ${item.title}`}>
               <ProductArt category={item.category} />
               <div className="shop-product-copy"><p className="eyebrow">{item.category}</p>
@@ -154,34 +173,38 @@ export default function Storefront() {
                 <p>{item.variants.length ? `From ${money(Math.min(...item.variants.map((variant) => variant.unit_price_minor)))}` :
                   "No variants available"}</p>
                 <span className="tag">{item.variants.some((variant) => variant.available) ? "Sizes available" : "Out of stock"}</span>
-                <span className="shop-product-action">Choose size &amp; colour &gt;</span>
+                <span className="shop-product-action icon-label">Choose size &amp; colour <ArrowRight size={16} aria-hidden="true" /></span>
               </div>
             </a>)}
           </div>
           <div className="shop-pagination">
-            <button className="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 9))}>Previous</button>
-            <button className="secondary" disabled={offset + catalog.items.length >= catalog.total}
-              onClick={() => setOffset(offset + 9)}>Next</button>
+            <button className="secondary icon-label" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 9))}><ChevronLeft size={16} aria-hidden="true" />Previous</button>
+            <button className="secondary icon-label" disabled={offset + catalog.items.length >= catalog.total}
+              onClick={() => setOffset(offset + 9)}>Next<ChevronRight size={16} aria-hidden="true" /></button>
           </div>
-        </>}
+        </div>}
       </section>
       <aside className="shop-assistant-plan">
-        <span className="tag">LOCAL CHAT · DEVELOPMENT</span>
-        <h2>A shop assistant that speaks your language.</h2>
-        <p>Ask about products and policies through the local assistant below.
-          Cart, checkout and order tracking are not enabled. Model errors are shown, not replaced by fake replies.</p>
-        <Chat />
+        <span className="tag">MEET DUKAAN DOST</span>
+        <h2>A little help. A better find.</h2>
+        <p>Ask about products and policies using the chat button at the bottom of your screen.
+          Find the right size, check availability or understand shop policies. Checkout and order tracking are not available yet.</p>
       </aside>
       <section id="shop-policies" aria-label="Shop policies">
         <p className="eyebrow">GOOD TO KNOW</p><h2>Shop policies</h2>
         {ready ? <div className="shop-policies">
-          {policies.map((policy) => <details key={policy.id}><summary>{policy.topic}</summary>
+          {policies.map((policy) => <details key={policy.id}><summary>{policy.topic === "cod" ? "COD" : policy.topic}</summary>
             <p>{policy.content}</p></details>)}
           {policies.length === 0 && <p>No shop policies have been published.</p>}
         </div> : <p className="muted">Policies will appear after shop data loads successfully.</p>}
       </section>
     </main>
     <footer className="shop-footer"><span className="shop-footer-brand"><Logo /><strong>Dukaan Dost</strong></span>
-      <span>Local development storefront · No real purchases or customer data</span></footer>
+      <span>Everyday finds. Thoughtful choices.</span>
+      <details className="shop-about"><summary>About this store</summary>
+        <p>This preview uses sample products, inventory and policies, not a trading shop.
+          Purchases and order tracking are unavailable. Please do not enter personal information.</p>
+      </details></footer>
+    <Chat />
   </div>;
 }

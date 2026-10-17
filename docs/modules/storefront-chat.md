@@ -10,6 +10,70 @@ Actual 1.7B smoke tests exposed policy-language failures; it remains experimenta
 The user approved downloading/testing `qwen3:4b`; its download failed with a DNS
 error. No 4B inference or quality improvement is claimed.
 
+## Customer chat presentation
+
+The branded launcher stays fixed at the bottom-right of the viewport on collection
+and product pages. It opens a native modal `dialog`, not an inline conversation.
+The backdrop makes the shop inert; background scrolling is locked while open.
+Close, Escape and backdrop clicks dismiss it, returning focus to the launcher.
+Keyboard focus cycles within the dialog. The heading labels the modal and the
+icon-only close button has an explicit accessible name.
+
+The header and composer remain visible while the conversation body scrolls.
+The WhatsApp-style composer places a labelled new-chat icon on the left inside
+the rounded message field and a circular send button on the right. The textarea
+starts at one line, expands up to 120 pixels, then scrolls. Both icon buttons have
+accessible names and native hover tooltips; multiline input remains supported.
+Focus highlights the entire rounded input bar instead of outlining the inner
+textarea separately; icon buttons retain their keyboard focus indicators.
+New chat opens a compact nonmodal confirmation popover above the composer,
+anchored near its trigger, with Keep chatting focused by default. There is no
+second modal/backdrop or independent focus trap; the rest of the chat stays usable.
+Cancel or Escape preserves the draft, conversation and tab capability and returns
+focus to New chat. Clicking outside or tabbing away dismisses the popover without
+stealing focus from the chosen control. Start new chat explicitly disconnects
+the tab, clears the draft and returns focus to the composer; saved messages remain
+in the seller inbox. Confirmation is disabled while work is in flight.
+Viewport-relative sizing and safe-area spacing keep the panel usable on mobile.
+Closing does not clear drafts, conversation state, errors or pending requests.
+New chats show a branded Roman Urdu welcome with product/policy suggestion cards.
+Suggestions populate and focus the input; they never send automatically. The
+welcome disappears as soon as a send begins, stays hidden for saved/failed
+conversations and returns only for an empty new chat. While saved history is
+restoring, it is not shown. AI limitations and 24-hour session/privacy details
+remain available in a collapsed Chat information disclosure instead of taking
+space above every conversation.
+The header uses Dukaan Dost and a shopping-help subtitle; the ongoing bot label is
+Shopping assistant. Model/prompt identifiers remain in sourced-answer details
+rather than the primary heading. Seller support explicitly states that automation
+is paused and response time is not guaranteed. Product wording does not remove
+error codes, AI warnings or checkout/tracking limitations.
+Initialization runs once per mounted chat, so reopening during a send cannot
+reload stale history over its result or enable a second submission. Refresh chat
+still explicitly retrieves seller replies.
+
+The modal keeps a stable viewport-bounded height between welcome, pending and
+answered states. Send clears the composer and immediately displays one pending
+customer bubble, with a brief send-icon flight and progress spinner. A branded
+thinking card uses a pulsing mark and staggered dots while an automated reply is
+pending; initialization/refresh and human-mode sends use non-AI status wording.
+This is waiting feedback, not streamed tokens or a simulated completed response.
+Failures stop the loader and preserve the exact retry payload with a Needs retry
+label. Confirmation reconciles the pending bubble with the server inbound ID
+without duplication; newly received assistant/seller messages animate into place.
+Restored history and unchanged refreshes do not replay message animations.
+
+New sends follow the latest message with smooth scrolling. Readers who scroll
+up during generation retain their position when the reply arrives; returning
+near the bottom resumes following. Reduced-motion preference disables CSS
+entrances, loops and send effects and uses instant rather than smooth scrolling.
+Status text remains available without motion; decorative dots do not repeatedly
+announce to assistive technology. Closing chat still preserves in-flight work.
+
+Lucide React supplies locally bundled close, send, new-chat, refresh and retry
+icons; visible text remains the accessible action name. The original project
+logo remains on the launcher. No icon CDN or remote asset request is required.
+
 `web_chat.py` owns customer capability sessions and persistent turns.
 `assistant.py` contains the channel-neutral `respond` function, structured
 planner/generator and server-scoped read-only tools. The retained WhatsApp worker
@@ -91,7 +155,7 @@ ownership verification. Do not enter private information.
 ## Running and evidence
 
 Follow [setup](../setup.md#local-ollama-chat) and migrate existing data to
-`0003_web_chat`; no reset is needed. Host API is supported first. Compose
+head (`0005_policy_copy`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
 explicitly leaves chat disabled because container loopback is not the host's
 Ollama endpoint.
 
@@ -99,7 +163,10 @@ Ollama endpoint.
 sessions, the 40-turn boundary, interrupted lease recovery, model errors, current
 facts, invalid tool choices, takeover races, seller replies and output validation.
 `web-chat.spec.ts` exercises saved history, takeover/manual response, visible
-failure/retry and mobile layout through a real migrated SQLite API. Automated
+failure/retry and mobile layout through a real migrated SQLite API. It also checks
+the fixed launcher, modal bounds at 390/1280-pixel viewport widths, keyboard focus
+loop/restoration, close/Escape/backdrop dismissal, retained drafts and exactly one
+send when closed/reopened during a pending response. Automated
 tests inject explicitly labelled model fixtures; they do **not** establish real
 Qwen inference, research scores, PostgreSQL/n8n or WhatsApp success.
 

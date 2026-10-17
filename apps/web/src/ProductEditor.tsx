@@ -80,7 +80,7 @@ export default function ProductEditor({ product, token, onChange }: Props) {
 
   return (
     <section className="panel editor" aria-label="Product editor">
-      <div className="section-heading"><h2>Edit product</h2><span className="tag">Live API</span></div>
+      <div className="section-heading"><h2>Edit product</h2><span className="tag">Store catalog</span></div>
       <form className="stack" onSubmit={save}>
         <label>Product title<input value={title} maxLength={160} required
           onChange={(event) => setTitle(event.target.value)} /></label>
@@ -95,7 +95,7 @@ export default function ProductEditor({ product, token, onChange }: Props) {
         {notice && <p role="status">{notice}</p>}
       </form>
       <h3>Variants <small>{product.variants.length} options</small></h3>
-      <p className="muted">Prices and stock are live database values, never embedded knowledge.</p>
+      <p className="muted">Keep prices and availability up to date for your customers.</p>
       {product.variants.map((variant) =>
         <VariantEditor key={variant.id} variant={variant} token={token} onChange={onChange} />)}
     </section>

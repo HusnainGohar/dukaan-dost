@@ -45,6 +45,8 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
    available, and separately verify real phone behavior.
 
 - [x] Local customer storefront browsing, product details, variant prices and availability.
+- [x] Inset-icon product search without a submit button; 350 ms debounce and
+  first-page reset when the query changes.
 - [x] Original shared logo across customer/seller UI, favicon and README.
 - [x] Opt-in public read-only catalog/policy API, distinct from seller authorization.
 - [x] Verify storefront and seller regressions locally (118 API checks; 12 shared
@@ -54,6 +56,18 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
 - [x] Select local Ollama/Qwen engineering model and implement opt-in private web
   sessions, schema-bound planner/replies, direct product/policy tools and seller replies.
 - [x] Persist exact retries, cancelled takeover generations and source/model/prompt metadata.
+- [x] Fixed bottom chat launcher and accessible responsive modal; locally bundled
+  library icons instead of text-symbol controls, with desktop/mobile browser checks.
+- [x] Compact WhatsApp-style composer and branded new-chat-only welcome with
+  non-sending suggestion cards; privacy/limitations kept in a compact disclosure.
+- [x] Whole-composer focus styling and anchored nonmodal new-chat confirmation that
+  preserves the draft/session on cancellation and restores keyboard focus.
+- [x] Smooth catalog skeleton/result transitions, immediate pending chat bubble,
+  send/message/typing animations, stable modal height and reader-aware scrolling,
+  with reduced-motion alternatives and retry/history regression checks.
+- [x] Product-oriented storefront/seller/chat copy and approved Rang Clothing
+  sample name, with default-only versioned policy upgrades and explicit preview,
+  AI, access and unavailable-commerce disclosures.
 - [ ] Complete reviewed Roman Urdu evaluation, vector RAG and n8n assistant integration;
   local engineering model selection is not a research comparison.
 - [ ] Implement cart/COD checkout and private order tracking in subsequent phases.

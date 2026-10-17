@@ -49,14 +49,33 @@ retrieval or AI. Seller phrase-search behavior is unchanged.
 
 - Search, bounded pagination, linked product details, size/color selection and
   in-stock/out-of-stock labels use the real database.
+- Search uses an inset left-hand Lucide icon with no separate submit button.
+  Typing or clearing applies the trimmed query after 350 ms without further edits,
+  resetting pagination to the first page. Pending timers are cancelled on edits
+  or unmount; superseded requests retain the existing abort protection. Equivalent
+  trimmed text does not issue another request or reset pagination.
+- Loading shows pulsing catalog skeletons instead of a collapsing result area;
+  the last result area's height is reserved during the request. Previous product
+  facts/links remain hidden until success. Results fade/slide in with a short,
+  capped card stagger. Reduced-motion preference disables these animations.
 - Prices explicitly retain two decimal places, including paisa.
 - Refresh rechecks catalog facts and preserves a selected variant when it still
   exists. Loading/errors hide previous facts; failures show a request ID and Retry.
 - Availability is a point-in-time read, not a stock reservation or live push.
 - Policy accordions display the actual fictional source text, not AI summaries.
+  The `cod` topic is labelled COD in both customer and seller policy headings.
+- Product-facing copy uses Rang Clothing for the unchanged sample shop. About this
+  store retains the sample-data/no-purchases disclosure; policy accordions use
+  polished source text rather than development prefixes. Fixtures remain synthetic.
+- Migrations `0004_store_name` and `0005_policy_copy` update only exact original
+  defaults for `demo-clothing`, preserving customized names/policies and other stores.
+  Changed existing policies increment their source version; freshly seeded text
+  starts at version 1. Downgrades deliberately leave published copy/versions intact.
 - Cart/COD and order tracking are visibly marked as not enabled. The real chat
-  panel reports when server-side chat is disabled or inference fails; it does not
-  pretend that orders exist.
+  modal opens from a fixed bottom-right launcher on collection and detail pages.
+  It reports when server-side chat is disabled or inference fails; it does not
+  pretend that orders exist. Lucide icons replace text arrows in collection links,
+  product actions, pagination, search and refresh while preserving text labels.
 
 ## Running and verification
 

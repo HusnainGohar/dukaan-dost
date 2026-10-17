@@ -6,7 +6,7 @@
   "case_count": 36,
   "query_family_count": 29,
   "sha256": {
-    "data/demo/catalog.json": "633f8b457eb26d78cc04cfddece9aa0dce8eab4f452d0aee7fc3224f79e88650",
+    "data/demo/catalog.json": "6c4a6ec2fe20aaeb03249813bc83b86362164b06e3028b08b6cd2cbf6bfc0c89",
     "research/datasets/development.json": "3c5f6be0ce7698c6a9d24a23a42ed7c1ecf6186dc730c712bb4ec084fa6e1283"
   },
   "conditions": [

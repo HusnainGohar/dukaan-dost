@@ -123,14 +123,18 @@ export default function ConversationInbox({ token }: { token: string }) {
       <div className="panel inbox-intro">
         <div className="section-heading"><h2>Customer inbox</h2>
           <button className="secondary" onClick={refresh} disabled={busy}>Refresh inbox</button></div>
-        <p className="muted">Persisted records only. Basic-mode replies are connection tests, not AI answers.
-          Refresh to see new messages and delivery events.</p>
+        <p className="muted">Help customers and keep the conversation going.
+          Refresh to see new messages and delivery updates.</p>
+        <details className="workspace-information"><summary>Channel information</summary>
+          <p>Website chat uses an experimental AI assistant. WhatsApp is not connected to that assistant;
+            basic-mode replies are connection tests only. Phone delivery remains blocked by the provider.</p>
+        </details>
         {busy && <p role="status">Loading inbox...</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       {!busy && !error && conversations.length === 0 && <div className="panel empty">
         <h3>No conversations yet</h3>
-        <p>No sample chats are presented as live messages. Start a storefront chat or configure the verified WhatsApp adapter.</p>
+        <p>Customer messages will appear here when they start a chat from your storefront.</p>
       </div>}
       {!error && conversations.length > 0 && <div className="catalog-layout">
         <div className="product-list">

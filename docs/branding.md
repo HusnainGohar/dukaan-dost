@@ -12,6 +12,10 @@ not a WhatsApp or Meta endorsement.
   paths. The storefront header/footer and seller header use this component.
 - Browser favicon: `apps/web/index.html` references the same SVG.
 - The repository README embeds the same master through a relative path.
+- The fixed customer chat launcher reuses the original logo. UI action icons
+  come from the pinned `lucide-react` dependency, bundled locally rather than
+  loaded from a CDN. Use library icons instead of text arrows/pluses; decorative
+  icons are hidden from assistive technology, and icon-only buttons need labels.
 
 Use the complete square mark, retaining its rounded emerald background. Do not
 stretch, crop, recolor or add small text inside it. Use at least 36 CSS pixels in

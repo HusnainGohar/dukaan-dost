@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { ArrowRight, ChevronRight, Package, Plus } from "lucide-react";
 import { api, message } from "./api";
 import type { CatalogPage, Policy, Store } from "./api";
 import ConversationInbox from "./Inbox";
@@ -77,23 +78,23 @@ export default function App() {
         <a href="/" className="brand"><Logo />
           <span>Dukaan Dost<small>Seller workspace</small></span></a>
         <div className="store-label">YOUR STORE</div>
-        <div className="store-name">{store?.name ?? "Development workspace"}</div>
-        <a className="shop-link" href="/shop">View customer storefront &gt;</a>
+        <div className="store-name">{store?.name ?? "Your workspace"}</div>
+        <a className="shop-link icon-label" href="/shop">View customer storefront <ArrowRight size={16} aria-hidden="true" /></a>
         <nav aria-label="Main navigation">
           {(["Catalog", "Conversations", "Orders", "Store policies"] satisfies Page[]).map((item) =>
             <button key={item} className={page === item ? "nav-active" : ""}
               aria-current={page === item ? "page" : undefined} onClick={() => setPage(item)}>
-              {item}<span aria-hidden="true">{item === "Catalog" ? "+" : ">"}</span>
+              {item}{item === "Catalog" ? <Package size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
             </button>)}
         </nav>
-        <div className="sidebar-note"><span className="status-dot" /> Storefront-first development
-          <p>Customer browsing is separate from seller access. AI is next; WhatsApp delivery remains blocked.</p></div>
-        <small className="version">VERSION 0.1 / IN DEVELOPMENT</small>
+        <div className="sidebar-note"><span className="status-dot" /> Your business, connected
+          <p>Manage your collection, keep stock up to date and help customers from one workspace.</p></div>
+        <small className="version">DUKAAN DOST / SELLER WORKSPACE</small>
       </aside>
 
       <main>
         <header className="topbar"><span>{store?.name ?? "Store operations"} / {page}</span>
-          <span className="tag warning">Local development only</span></header>
+          <span className="tag warning">Preview workspace</span></header>
         <div className="content">
           <div className="page-heading"><div><p className="eyebrow">A LITTLE LESS BUSYWORK</p>
             <h1>{page}</h1><p className="muted">Your store, with the facts in one place.</p></div>
@@ -102,16 +103,20 @@ export default function App() {
 
           {!token ? (
             <section className="panel connect">
-              <span className="tag">Private demo access</span>
-              <h2>Connect your local store</h2>
-              <p>Use the development admin token configured on your API. This is not production seller authentication.</p>
+              <span className="tag">Seller access</span>
+              <h2>Connect your store</h2>
+              <p>Enter your configured store access token to open your workspace.</p>
               <form className="stack" onSubmit={connect}>
-                <label>Development admin token<input type="password" value={tokenInput}
+                <label>Store access token<input type="password" value={tokenInput}
                   autoComplete="off" required minLength={32}
                   onChange={(event) => setTokenInput(event.target.value)} /></label>
                 <button>Connect store</button>
               </form>
               <p className="muted">The token stays in memory and is cleared when you disconnect or reload.</p>
+              <details className="workspace-information"><summary>About workspace access</summary>
+                <p>This preview uses development-only token access, not production seller authentication.
+                  Keep the API and workspace private. Sample store content is for evaluation, not real sales.</p>
+              </details>
             </section>
           ) : (
             <>
@@ -123,7 +128,7 @@ export default function App() {
                   <section className="stats" aria-label="Catalog overview">
                     <div className="panel"><small>Matching products</small><strong>{visible ? catalog?.total ?? 0 : "--"}</strong></div>
                     <div className="panel"><small>Currency</small><strong>{store?.currency ?? "--"}</strong></div>
-                    <div className="panel"><small>Source of truth</small><strong className="small-stat">Live catalog API</strong></div>
+                    <div className="panel"><small>Inventory source</small><strong className="small-stat">Store catalog</strong></div>
                   </section>
                   <div className="toolbar">
                     <label className="search">Search catalog<input type="search" value={query}
@@ -131,7 +136,7 @@ export default function App() {
                       onChange={(event) => setQuery(event.target.value)} /></label>
                     <label className="checkbox"><input type="checkbox" checked={showArchived}
                       onChange={(event) => setShowArchived(event.target.checked)} />Show archived</label>
-                    <button onClick={() => { setAdding(true); setSelectedId(""); }}>Add product</button>
+                    <button className="icon-label" onClick={() => { setAdding(true); setSelectedId(""); }}><Plus size={16} aria-hidden="true" />Add product</button>
                   </div>
                   {visible && catalog && <div className="catalog-layout">
                     <section className="product-list" aria-label="Products">
@@ -148,7 +153,7 @@ export default function App() {
                       refresh();
                     }} /> : selected ? <ProductEditor key={selected.id}
                       product={selected} token={token} onChange={refresh} /> :
-                      <section className="panel empty"><span className="empty-symbol">+</span>
+                      <section className="panel empty"><span className="empty-symbol"><Package size={28} aria-hidden="true" /></span>
                         <h2>A clearer view of your catalog</h2><p>Select a product to edit its details,
                           price and stock. Every save goes straight to the backend.</p></section>}
                   </div>}
@@ -156,13 +161,14 @@ export default function App() {
               )}
               {visible && page === "Conversations" && <ConversationInbox token={token} />}
               {visible && page === "Orders" && <section className="panel empty">
-                <span className="tag warning">Planned / Version 0.2</span><h2>Orders, when you are ready</h2>
-                <p>COD carts, quotes and explicit confirmation are not enabled in this version.</p>
-                <p>No orders or sales figures have been fabricated.</p></section>}
+                <span className="tag warning">Coming soon</span><h2>Your orders, all together</h2>
+                <p>Checkout, cash-on-delivery orders and order tracking are not available yet.</p>
+                <p>Orders will appear here once ordering is available.</p></section>}
               {visible && page === "Store policies" && <section className="policy-grid">
                 {policies.map((policy) => <article className="panel" key={policy.id}>
-                  <span className="tag">Demo / v{policy.version}</span><h2>{policy.topic}</h2>
-                  <p>{policy.content}</p><small className="muted">Source: {policy.id}</small>
+                  <span className="tag">Revision {policy.version}</span><h2>{policy.topic === "cod" ? "COD" : policy.topic}</h2>
+                  <p>{policy.content}</p><details className="workspace-information"><summary>Policy reference</summary>
+                    <small className="muted">Source: {policy.id}</small></details>
                 </article>)}
                 {!policies.length && <p>No policies configured.</p>}
               </section>}

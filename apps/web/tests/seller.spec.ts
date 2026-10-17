@@ -9,9 +9,9 @@ if (!token) throw new Error("E2E_ADMIN_TOKEN was not configured");
 
 async function connect(page: Page) {
   await page.goto("/");
-  await page.getByLabel("Development admin token").fill(token);
+  await page.getByLabel("Store access token").fill(token);
   await page.getByRole("button", { name: "Connect store" }).click();
-  await expect(page.getByText("Rang Demo Clothing / Catalog", { exact: true })).toBeVisible();
+  await expect(page.getByText("Rang Clothing / Catalog", { exact: true })).toBeVisible();
 }
 
 test("money parsing preserves minor units and rejects invalid commercial values", () => {
@@ -39,8 +39,8 @@ test("seller edits exact price and stock, then reconnects to persisted data", as
   await row.getByRole("button", { name: "Save variant" }).click();
   await expect(row.getByRole("status")).toHaveText("Saved");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Connect your local store" })).toBeVisible();
-  await page.getByLabel("Development admin token").fill(token);
+  await expect(page.getByRole("heading", { name: "Connect your store" })).toBeVisible();
+  await page.getByLabel("Store access token").fill(token);
   await page.getByRole("button", { name: "Connect store" }).click();
   await page.getByRole("button", { name: /Classic Black Cotton Kurta/ }).click();
   await expect(page.getByLabel("Price for KUR-001-M-BLACK", { exact: true })).toHaveValue("2531.57");
@@ -56,8 +56,11 @@ test("catalog search, archive visibility and roadmap screens are truthful", asyn
   await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await expect(page.getByRole("heading", { name: "No conversations yet" })).toBeVisible();
   await page.getByRole("button", { name: "Orders", exact: true }).click();
-  await expect(page.getByText("COD carts, quotes and explicit confirmation are not enabled in this version.")).toBeVisible();
+  await expect(page.getByText("Checkout, cash-on-delivery orders and order tracking are not available yet.")).toBeVisible();
   await page.getByRole("button", { name: "Store policies", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "COD", exact: true })).toBeVisible();
+  await page.locator("article").filter({ has: page.getByRole("heading", { name: "exchange", exact: true }) })
+    .getByText("Policy reference", { exact: true }).click();
   await expect(page.getByText("Source: demo-clothing-exchange")).toBeVisible();
 });
 
@@ -82,7 +85,7 @@ test("new product is created through the real API", async ({ page }) => {
 test("API errors are shown and a mobile viewport remains usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Development admin token").fill("incorrect-token-long-enough-to-submit");
+  await page.getByLabel("Store access token").fill("incorrect-token-long-enough-to-submit");
   await page.getByRole("button", { name: "Connect store" }).click();
   await expect(page.getByRole("alert")).toContainText("UNAUTHORIZED");
   await expect(page.getByRole("alert")).toContainText("request");

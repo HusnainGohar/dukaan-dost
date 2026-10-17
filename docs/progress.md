@@ -15,6 +15,168 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
+## Storefront polish publication checkpoint (17 October 2026)
+
+The user authorized committing and pushing the accumulated presentation/default-copy
+work on `version/0.1`, then continuing remaining Version 0.1 work. The entries below
+describe their original uncommitted verification stages; this publication checkpoint
+supersedes those status notes. No merge, release tag or next version is authorized.
+
+Final pre-publication verification: **146 backend tests**, **24 full browser tests**,
+frontend build, explicit browser-test TypeScript, Ruff lint/format, research fixture
+validation and diff whitespace checks passed. Coverage includes modal/popover focus,
+motion/reduced motion, search debounce, pending/retry/handover behavior, both COD
+headings and preservation/versioning of default-only migrations. Private local
+settings, databases, model downloads and generated browser/build artifacts are
+excluded from the commit. Git history/upstream state records publication.
+
+Next pending assistant work is the previously approved larger Qwen candidate and
+actual Roman Urdu language-quality checks; its earlier DNS failure is not resolved
+by browser fixture tests. Vector RAG/n8n, COD ordering and private tracking remain
+pending, with WhatsApp delivery acceptance separate.
+
+## Composer focus and new-chat confirmation (17 October 2026)
+
+Follow-up: replaced the second native modal with an anchored nonmodal popover
+above the New chat control. No extra backdrop or focus trap; other chat controls
+remain usable. Escape/Keep chatting restores trigger focus, while outside clicks
+or tabbing away dismiss without stealing focus. Explicit confirmation still clears
+only the tab's draft/session; saved messages remain in the seller inbox.
+Build and chat-test TypeScript passed; seven chat regressions passed, followed by
+the desktop/mobile confirmation test after making its bounds assertion wait for
+the entrance animation to settle. No model or backend behavior changes.
+
+Replaced the textarea's inner focus outline with an emerald focus border/ring on
+the complete rounded input bar. Keyboard indicators remain on icon controls.
+New chat now opens a styled native confirmation with Keep chatting focused first.
+Cancel, Escape and backdrop dismissal preserve the session/draft; only explicit
+Start new chat clears them. Copy explains that saved seller-inbox messages remain.
+Focus returns to the trigger on cancellation and the composer on confirmation.
+
+Verified: **8 chat browser tests**, frontend build and explicit chat-test TypeScript
+passed, including focused styling, confirmation keyboard loop, all dismissal
+paths, draft/token preservation, confirmed reset and viewport bounds at desktop/
+mobile sizes. Existing pending, retry, takeover, motion and scrolling checks pass.
+No backend behavior or inference changes. Work remains uncommitted.
+
+## Search and chat motion polish (17 October 2026)
+
+Added pulsing catalog skeletons, reserved previous result height while loading and
+short staggered result entrances. Old prices/links remain hidden during fetches
+and failures. Chat now uses a stable viewport-bounded frame, immediate pending
+customer bubble, animated send icon/progress spinner, branded thinking card with
+staggered dots and new-message entrances. The pending bubble reconciles with the
+saved inbound message; errors stop waiting feedback and preserve exact retries.
+Initialization, refresh and human-mode sends do not claim AI is generating.
+Restored history does not animate again. Latest-message scrolling follows sends
+and replies without pulling a reader away from older history. Reduced-motion
+preference disables entrances/loops and uses instant scrolling.
+
+Verified: **16 targeted storefront/chat browser tests**, frontend build and
+explicit browser-test TypeScript passed. Held-response tests cover immediate
+feedback, one inbound after confirmation, loader cleanup, reduced motion,
+unchanged/restored history, stable panel height, reader-aware scrolling and
+skeleton/real-result visibility. Existing modal, welcome, debounce, product,
+retry, takeover and manual-seller-reply checks also passed. These tests use a real
+SQLite API with labelled injected model responses, not new real-model or speed
+acceptance. No backend changes; work remains uncommitted.
+Final visual follow-up keeps an empty welcome at the top instead of scrolling
+past its illustration and uses a quieter scrollbar. All **7 chat browser tests**,
+build and test TypeScript were rerun successfully after that correction.
+
+## Debounced storefront search (17 October 2026)
+
+Replaced the separate product Search button with an inset left-hand Lucide icon
+and a rounded, focusable search field. Queries apply after 350 ms without edits;
+clearing restores the collection and query changes reset pagination. Equivalent
+trimmed text makes no extra request. Timers clean up on edits/unmount, and existing
+request cancellation/error/retry behavior remains intact.
+
+Verified: **8 targeted storefront browser tests**, frontend build and explicit
+storefront-test TypeScript passed. The new clock-controlled test checks no request
+at 349 ms, one at 350 ms after rapid edits, first-page reset, clearing, whitespace
+deduplication, Enter/focus behavior and icon placement within mobile/desktop fields.
+Existing browsing, privacy, price, refresh, failure/retry and mobile checks passed.
+No backend changes or new inference acceptance; changes remain uncommitted.
+
+## Product-facing language (17 October 2026)
+
+Replaced development-heavy storefront, chat and seller labels with product-oriented
+copy. Dukaan Dost presents shopping assistance rather than a model/runtime name.
+AI/privacy details, sample inventory/policies, preview-only access and unsupported
+checkout/tracking remain explicit in compact disclosures and feature labels.
+Source/model/prompt metadata and error codes remain available; this is not
+production authentication, real commerce or model-quality acceptance.
+
+The user approved renaming the unchanged sample shop to **Rang Clothing**.
+Migration `0004_store_name` changes only its exact original default name.
+Migration `0005_policy_copy` removes development prefixes from the six exact
+original sample policies and replaces stale COD/version wording with an explicit
+checkout-unavailable statement. Customized names/policies and other stores remain
+untouched. Changed persisted policies increment their source version; fresh seed
+policies start at version 1. Both data migrations intentionally preserve copy on
+downgrade rather than overwriting seller edits or reversing source history.
+The fixture remains synthetic with draft research provenance; the content hash
+was regenerated, not presented as a new dataset or experiment result.
+
+Verification: **19 full customer/seller browser tests passed**, including copy,
+sample-store/access disclosures, modal, welcome, composer, retries and takeover.
+**146 backend tests**, Ruff lint/format, frontend build, explicit browser-test
+TypeScript and research manifest validation passed. Migration checks cover all
+six original policies, customized text, cross-store preservation, source-version
+increments and non-reverting/idempotent rollback/re-upgrade behavior. The existing
+SQLite preview was upgraded without reset: Rang Clothing and all six unchanged
+policies now show the new copy (version 2). API readiness and storefront HTTP
+response passed; refreshed modal copy was visually inspected. No new real-model,
+PostgreSQL, n8n or WhatsApp acceptance is claimed. These newer presentation changes
+are not committed or pushed.
+
+## Chat modal and library icons (17 October 2026)
+
+Welcome follow-up: replaced repeated introductory paragraphs with a branded
+Roman Urdu new-chat welcome, illustrated logo/sparkle, two actionable suggestion
+cards and a compact scope note. Suggestions fill/focus the composer without
+sending. The welcome is absent during history restore, after submission, in
+saved chats and after failures; New chat brings it back. AI limitations and
+session/privacy information remain accessible via a collapsed Chat information
+disclosure. **11 targeted storefront/chat browser tests**, frontend build and
+explicit chat-test TypeScript passed. Coverage includes welcome lifecycle,
+suggestions, failure/pending state, reload and reset as well as modal/mobile
+regressions. This is UI verification, not new model/inference acceptance.
+
+Follow-up: replaced the stacked message form with a compact WhatsApp-style
+composer: new-chat icon at the left of a rounded input and circular send button
+at the right, with accessible labels/tooltips. The textarea grows from one line
+to a 120-pixel cap. **Four focused chat browser tests**, frontend build and explicit
+test TypeScript passed after this change, including measured left/input/right
+positions and multiline growth on mobile/desktop. No backend changes or inference
+claims are involved.
+
+Moved the storefront chatbot out of the in-page assistant section into a native
+modal, opened from a branded fixed bottom-right launcher on collection/detail
+pages. Added a backdrop, background scroll lock, keyboard focus loop, accessible
+close button, Escape/backdrop dismissal and focus restoration. The header/composer
+stay visible while the body scrolls within mobile viewport bounds. Closing and
+reopening preserves drafts and in-flight requests without reinitializing history.
+
+Added pinned `lucide-react` 1.58.0 with the npm lockfile. Customer navigation,
+product actions, pagination, search/refresh, chat actions and seller navigation/
+catalog placeholders now use library icons instead of text arrows/pluses. Icons
+bundle locally; visible labels remain, decorative SVGs are aria-hidden, and the
+project logo is retained. No backend/model behavior changed.
+
+Verified: **17 customer/seller browser tests passed**, strict frontend build and
+explicit browser-test TypeScript passed, and diff whitespace checks passed.
+New tests assert a stationary launcher before/after page scrolling, native modal
+state, viewport bounds at 390/1280 widths with a short 568-pixel viewport, focus
+loop/restoration, all dismissal paths, preserved drafts and exactly one request
+across close/reopen during a send. Desktop/mobile visual inspection also completed.
+Existing saved-chat, retry, takeover, seller reply and catalog checks passed.
+The backend suite was not rerun for this frontend-only change; browser tests used
+the real SQLite API with explicitly labelled model fixtures, not real inference.
+Local API/frontend were restarted and verified responsive. No commit, push or
+merge is authorized by this UI request.
+
 ## Local storefront chatbot (17 October 2026)
 
 The user asked to continue pending Version 0.1 work rather than merge/rescope.

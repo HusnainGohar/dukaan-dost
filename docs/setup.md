@@ -90,6 +90,11 @@ not_applicable`, never a fake pgvector success.
 `isolation-store` has one intentionally separate test product. Fixtures are
 synthetic and prices are integer minor units: `249950` = PKR 2,499.50.
 The seed command is idempotent and preserves edits; it is not a reset command.
+Run `alembic upgrade head` on existing databases before restarting the API.
+Head `0005_policy_copy` includes default-only upgrades for the Rang Clothing shop
+name and six sample policies. Custom names/text stay unchanged. Migrated policy
+content increments its source version; fresh seed content starts at version 1.
+These data migrations intentionally do not reverse copy/version changes on downgrade.
 For a separate read of the test store, run a separate private API configuration
 with `DEV_STORE_ID=isolation-store`. Never take store identity from input text.
 

@@ -170,7 +170,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0003_web_chat":
+        if revision != "0005_policy_copy":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":

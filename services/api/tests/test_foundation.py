@@ -1,3 +1,5 @@
+import runpy
+
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -5,7 +7,7 @@ from conftest import API, ROOT, TOKEN
 from dukaan_api.config import Settings
 from dukaan_api.db import Base, make_engine
 from dukaan_api.main import create_app
-from dukaan_api.models import Conversation, Customer, Message, Variant
+from dukaan_api.models import Conversation, Customer, Message, Policy, Store, Variant
 from dukaan_api.seed import seed
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -296,6 +298,69 @@ def test_migrations_match_models_and_roundtrip(database_url):
     command.downgrade(config, "base")
     command.upgrade(config, "head")
     assert seed(database_url, ROOT / "data" / "demo")["products"] == 19
+
+
+@pytest.mark.parametrize("name", ["Rang Demo Clothing", "My Custom Shop"])
+def test_store_name_migration_updates_only_the_original_default(database_url, name):
+    config = Config(str(API / "alembic.ini"))
+    command.downgrade(config, "0003_web_chat")
+    engine = make_engine(database_url)
+    try:
+        with Session(engine) as db:
+            db.get(Store, "demo-clothing").name = name
+            other = db.get(Store, "isolation-store")
+            other.name = "Rang Demo Clothing"
+            db.commit()
+        command.upgrade(config, "head")
+        with Session(engine) as db:
+            assert db.get(Store, "demo-clothing").name == (
+                "Rang Clothing" if name == "Rang Demo Clothing" else name
+            )
+            assert db.get(Store, "isolation-store").name == "Rang Demo Clothing"
+            assert db.get(Variant, VARIANT).unit_price_minor == 249950
+        command.downgrade(config, "0003_web_chat")
+        with Session(engine) as db:
+            assert db.get(Store, "demo-clothing").name != "Rang Demo Clothing"
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("custom", [False, True])
+@pytest.mark.parametrize("topic", ["delivery", "cod", "exchange", "returns", "care", "sizes"])
+def test_policy_copy_migration_preserves_custom_text_and_versions(database_url, custom, topic):
+    originals = runpy.run_path(str(API / "migrations" / "versions" / "0005_policy_copy.py"))[
+        "POLICIES"
+    ]
+    policy_id = f"demo-clothing-{topic}"
+    config = Config(str(API / "alembic.ini"))
+    command.downgrade(config, "0004_store_name")
+    engine = make_engine(database_url)
+    try:
+        with Session(engine) as db:
+            policy = db.get(Policy, policy_id)
+            expected = policy.content
+            assert policy.version == 1
+            original = "Seller's custom policy" if custom else originals[topic]
+            policy.content, policy.version = original, 7
+            other = db.get(Policy, "isolation-store-delivery")
+            other.content = original
+            db.commit()
+        command.upgrade(config, "head")
+        with Session(engine) as db:
+            policy = db.get(Policy, policy_id)
+            assert policy.content == (original if custom else expected)
+            assert policy.version == (7 if custom else 8)
+            assert db.get(Policy, "isolation-store-delivery").content == original
+        command.downgrade(config, "0004_store_name")
+        with Session(engine) as db:
+            policy = db.get(Policy, policy_id)
+            assert policy.content == (original if custom else expected)
+            assert policy.version == (7 if custom else 8)
+        command.upgrade(config, "head")
+        with Session(engine) as db:
+            assert db.get(Policy, policy_id).version == (7 if custom else 8)
+    finally:
+        engine.dispose()
 
 
 def test_missing_database_schema_is_not_healthy(tmp_path):

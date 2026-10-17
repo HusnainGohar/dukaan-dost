@@ -21,7 +21,7 @@ def shop(database_url):
 
 
 def test_public_browsing_needs_no_seller_token_and_uses_explicit_views(shop):
-    assert shop.get("/api/shop/store").json()["data"]["name"] == "Rang Demo Clothing"
+    assert shop.get("/api/shop/store").json()["data"]["name"] == "Rang Clothing"
     response = shop.get("/api/shop/products?limit=100")
     assert response.status_code == 200
     body = response.json()

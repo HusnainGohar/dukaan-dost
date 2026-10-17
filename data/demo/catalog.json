@@ -4,7 +4,7 @@
   "stores": [
     {
       "id": "demo-clothing",
-      "name": "Rang Demo Clothing",
+      "name": "Rang Clothing",
       "products": [
         {"id":"classic-black-kurta","title":"Classic Black Cotton Kurta","description":"Lightweight cotton kurta for everyday summer wear, straight cut with a band collar.","category":"kurta","sku_prefix":"KUR-001","unit_price_minor":249950,"stock":12,"sizes":["S","M","L"],"colors":["Black","Navy"]},
         {"id":"textured-black-kurta","title":"Textured Black Cotton Kurta","description":"Subtle woven texture and cuff detail distinguish this cotton kurta from the plain classic.","category":"kurta","sku_prefix":"KUR-002","unit_price_minor":279900,"stock":8,"sizes":["S","M","L"],"colors":["Black","Charcoal"]},
@@ -26,12 +26,12 @@
         {"id":"archived-kurta","title":"Archived Festive Kurta","description":"Discontinued demonstration item; must not be offered by customer tools.","category":"kurta","sku_prefix":"OLD-001","unit_price_minor":199900,"stock":0,"sizes":["M","L"],"colors":["Black"],"active":false}
       ],
       "policies": {
-        "delivery": "DEMO POLICY: Deliveries within Pakistan normally take 3-5 working days. A flat PKR 250 delivery fee applies. Timings are estimates, not guarantees.",
-        "cod": "DEMO POLICY: Cash on delivery is available within Pakistan. A purchase requires the customer's explicit acceptance of the current quote. Ordering is not enabled in Version 0.0.",
-        "exchange": "DEMO POLICY: Request a size exchange within 7 days of delivery. The item must be unused with tags intact. The seller confirms eligibility and return shipping arrangements.",
-        "returns": "DEMO POLICY: Change-of-mind cash refunds are not offered. Contact the seller about a wrong or defective item within 7 days; the seller reviews the remedy.",
-        "care": "DEMO POLICY: Wash cotton garments separately in cold water using mild detergent. Avoid bleach and dry in shade. Follow the garment label if it differs.",
-        "sizes": "DEMO SIZE GUIDE: S chest 38 inches, M chest 40 inches, L chest 42 inches, XL chest 44 inches for demonstration kurtas. Fit varies by product; ask the seller when uncertain."
+        "delivery": "Deliveries within Pakistan normally take 3-5 working days. A flat PKR 250 delivery fee applies. Timings are estimates, not guarantees.",
+        "cod": "Cash on delivery is a planned payment option within Pakistan. A purchase will require explicit acceptance of the current quote. Checkout is not available yet.",
+        "exchange": "Request a size exchange within 7 days of delivery. The item must be unused with tags intact. The seller confirms eligibility and return shipping arrangements.",
+        "returns": "Change-of-mind cash refunds are not offered. Contact the seller about a wrong or defective item within 7 days; the seller reviews the remedy.",
+        "care": "Wash cotton garments separately in cold water using mild detergent. Avoid bleach and dry in shade. Follow the garment label if it differs.",
+        "sizes": "S chest 38 inches, M chest 40 inches, L chest 42 inches, XL chest 44 inches for kurtas. Fit varies by product; ask the seller when uncertain."
       }
     },
     {
