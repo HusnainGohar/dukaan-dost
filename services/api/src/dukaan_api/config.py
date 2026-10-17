@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     chat_enabled: bool = False
     ollama_model: str = "qwen3:1.7b"
     chat_model_timeout: int = Field(default=180, ge=5, le=240)
+    delivery_fee_minor: int = Field(default=25000, ge=0, le=10_000_000)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     whatsapp_enabled: bool = False
     whatsapp_app_secret: SecretStr = SecretStr("")

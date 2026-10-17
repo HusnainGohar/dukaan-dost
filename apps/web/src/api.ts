@@ -94,6 +94,103 @@ interface Envelope<T> {
   request_id: string;
 }
 
+export class ApiError extends Error {
+  constructor(public readonly code: string, requestId: string) {
+    super(`${code} (request ${requestId})`);
+  }
+}
+
+export interface CartItem {
+  variant_id: string;
+  quantity: number;
+}
+
+export interface QuoteLine {
+  variant_id: string;
+  product_id: string | null;
+  title: string | null;
+  size: string | null;
+  color: string | null;
+  unit_price_minor: number | null;
+  quantity: number;
+  line_total_minor: number;
+  status: "available" | "insufficient_stock" | "unavailable";
+}
+
+export interface Quote {
+  lines: QuoteLine[];
+  subtotal_minor: number;
+  delivery_fee_minor: number;
+  total_minor: number;
+  orderable: boolean;
+  payment_method: "cod";
+}
+
+export type OrderStatus = "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+export interface OrderItem {
+  variant_id: string;
+  product_id: string;
+  title: string;
+  size: string;
+  color: string;
+  unit_price_minor: number;
+  quantity: number;
+  line_total_minor: number;
+}
+
+export interface OrderReceipt {
+  order_number: string;
+  status: OrderStatus;
+  payment_method: "cod";
+  items: OrderItem[];
+  subtotal_minor: number;
+  delivery_fee_minor: number;
+  total_minor: number;
+  created_at: number;
+}
+
+export interface OrderTracking extends OrderReceipt {
+  city: string;
+  events: { status: OrderStatus; created_at: number }[];
+  tracking_source: "seller_updates";
+}
+
+export interface SellerOrder extends OrderTracking {
+  id: string;
+  customer_name: string;
+  phone: string;
+  address: string;
+  notes: string;
+  updated_at: number;
+  next_statuses: OrderStatus[];
+}
+
+export interface OrderSummary {
+  id: string;
+  order_number: string;
+  status: OrderStatus;
+  customer_name: string;
+  city: string;
+  item_count: number;
+  total_minor: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  placed: "Placed",
+  confirmed: "Confirmed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+export function orderTime(epochSeconds: number): string {
+  return new Intl.DateTimeFormat("en-PK", { dateStyle: "medium", timeStyle: "short" })
+    .format(new Date(epochSeconds * 1000));
+}
+
 export async function api<T>(
   path: string, token: string = "", options: RequestInit = {},
 ): Promise<T> {
@@ -106,9 +203,7 @@ export async function api<T>(
   }
   const result: Envelope<T> = await response.json();
   if (!response.ok || result.status !== "success" || result.data === null) {
-    throw new Error(
-      `${result.error_code ?? "INVALID_RESPONSE"} (request ${result.request_id ?? "unknown"})`,
-    );
+    throw new ApiError(result.error_code ?? "INVALID_RESPONSE", result.request_id ?? "unknown");
   }
   return result.data;
 }

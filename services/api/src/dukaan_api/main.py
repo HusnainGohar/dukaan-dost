@@ -31,6 +31,8 @@ from dukaan_api.models import (
     WebTurn,
     WhatsAppJob,
 )
+from dukaan_api.orders import Limiter
+from dukaan_api.orders import router as orders_router
 from dukaan_api.schemas import (
     CatalogPage,
     ConversationMode,
@@ -156,6 +158,10 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         return config.storefront_store_id
 
     ShopId = Annotated[str, Depends(storefront_store)]
+    app.state.order_limiter = Limiter(attempts=5, window=15 * 60)
+    app.include_router(
+        orders_router(config, database, authorized_store, storefront_store, app.state.order_limiter)
+    )
 
     def product_for_store(db: Session, store_id: str, product_id: str) -> Product:
         product = db.scalar(
@@ -170,7 +176,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0005_policy_copy":
+        if revision != "0006_orders":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":

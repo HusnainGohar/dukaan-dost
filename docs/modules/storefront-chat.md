@@ -135,6 +135,15 @@ ownership verification. Do not enter private information.
   context and 600 output tokens. A conservative 14,000-byte messages/schema cap
   fails with `CHAT_CONTEXT_LIMIT` before inference rather than silently dropping
   input. Narrow the question or start a new chat; large catalogs need retrieval.
+- Decoding is constrained, not just validated afterwards. The planner schema is
+  built per request with enums of this store's active product IDs and policy
+  topics, so a model cannot emit invented IDs such as a size/colour slug. The
+  backend still rejects unknown selections. Replies must match printable ASCII
+  plus newlines, preventing drift into Urdu script and runaway repetition seen
+  with 1.7B; replies are therefore Roman Urdu or English only.
+- The planner menu includes each policy's first 90 characters as untrusted
+  "about" text. The generator receives current facts in a final system message
+  after the conversation, which reduced 1.7B question echoing.
 - Each model call defaults to 180 seconds (configurable 5..240). A normal answer
   has two calls. Incomplete, oversized or invalid output and unavailable models
   are explicit failures, never plausible-looking fallback answers.
@@ -154,8 +163,29 @@ ownership verification. Do not enter private information.
 
 ## Running and evidence
 
+### Repeatable real-model smoke checks
+
+`research/smoke_chat.py` runs six independent synthetic questions through the
+actual shared assistant and an already-installed local Ollama model. It uses a
+disposable seeded SQLite database, not the seller's saved database or private
+chats. Cases cover price/stock, exchange, delivery, unavailable tracking, requested
+English and handover. It does not download a model or change the preview's model.
+
+```powershell
+.\.venv\Scripts\python research\smoke_chat.py --model qwen3:1.7b --output research\private\smoke-1.7b.jsonl
+```
+
+Use a new output filename per run; existing results are never overwritten.
+Output is restricted to ignored `research/private` and flushed after each case.
+Records include model digest, code/source/catalog hashes, prompt version, plans,
+replies, source references, elapsed time and explicit failures. Exit 1 indicates a
+routing/source mismatch or model failure; exit 0 means only those structural
+checks matched. Factual/language review remains pending and quality acceptance
+is always false until separately reviewed. This is not a held-out evaluation,
+latency benchmark, migration test, vector RAG or n8n/WhatsApp acceptance.
+
 Follow [setup](../setup.md#local-ollama-chat) and migrate existing data to
-head (`0005_policy_copy`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
+head (`0006_orders`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
 explicitly leaves chat disabled because container loopback is not the host's
 Ollama endpoint.
 
@@ -171,5 +201,10 @@ tests inject explicitly labelled model fixtures; they do **not** establish real
 Qwen inference, research scores, PostgreSQL/n8n or WhatsApp success.
 
 See [progress](../progress.md) for separately observed inference and verification.
-COD/cart/orders, private shipping lookup, RAG, research comparisons and later
-WhatsApp integration remain pending.
+Cart/COD orders and private storefront tracking are implemented separately
+([orders](orders.md)). Prompt `web-assistant-0.1.6` tells the assistant that
+customers order through the cart with cash on delivery and track with order
+number plus mobile number, and that it cannot see or change orders. The
+deterministic `orders_unavailable` reply points to the cart and the Track order
+page and asks customers not to share private details in chat. Chat order lookup,
+RAG, research comparisons and later WhatsApp integration remain pending.

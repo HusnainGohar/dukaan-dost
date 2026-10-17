@@ -1,0 +1,78 @@
+# Cart, COD orders and private tracking
+
+Decision D026. The user chose cart + cash-on-delivery checkout, then private order
+tracking, as the next Version 0.1 slice. It is a local single-shop implementation:
+no payment provider, courier integration, customer accounts or chatbot order lookup.
+
+## Entry points
+
+- Backend: `services/api/src/dukaan_api/orders.py:router`, wired in `main.py`
+  after the storefront routes. Models `Order`, `OrderItem`, `OrderEvent` in
+  `models.py`; migration `0006_orders.py`; `DELIVERY_FEE_MINOR` in `config.py`.
+- Customer UI: `apps/web/src/cart.ts` (`useCart`), `Checkout.tsx`
+  (`CartView`, `TrackView`), cart/track routing and Add to cart in `Storefront.tsx`.
+  Pages: `/shop?view=cart` and `/shop?view=track[&order=DD-XXXXXXXX]`.
+- Seller UI: `apps/web/src/Orders.tsx` in the dashboard Orders tab.
+- Checks: `services/api/tests/test_orders.py`, `apps/web/tests/checkout.spec.ts`.
+
+## Contracts
+
+| Method/path | Auth | Behavior |
+|---|---|---|
+| `POST /api/shop/cart/quote` | none (storefront enabled) | Current prices, availability per line, subtotal, delivery fee, total, `orderable` |
+| `POST /api/shop/orders` | none | 201 receipt; idempotent on `request_id` |
+| `POST /api/shop/orders/track` | none | Order number + mobile number; private-safe status view |
+| `GET /api/orders?status&limit` | seller token | Newest first, `limit` 1..100 |
+| `GET /api/orders/{id}` | seller token | Full order with customer details and history |
+| `PATCH /api/orders/{id}/status` | seller token | `{from_status, status}` transition |
+
+All responses use the standard envelope, request IDs and no-store headers.
+Customer routes report 503 `STOREFRONT_DISABLED` when the storefront is off.
+
+## Trust and consistency rules
+
+- The browser stores only variant IDs and quantities (max 10 per line, 20 lines)
+  in localStorage. Prices, availability and totals always come from the backend.
+  Public quotes report `insufficient_stock` without revealing exact stock counts.
+- Placement requires `accept_cod: true` and `accepted_total_minor` equal to the
+  freshly computed total; otherwise 409 `QUOTE_CHANGED`, `OUT_OF_STOCK` or
+  `ITEM_UNAVAILABLE`. Archived, foreign-store or missing variants are unavailable.
+- Each line is decremented with a conditional update (`price` unchanged and
+  `stock >= quantity`) in one transaction under the database write lock, so a
+  concurrent change aborts the whole order instead of overselling.
+- `request_id` is unique per store. Replaying the same payload returns the original
+  receipt; reusing it with different content returns 409 `ORDER_REQUEST_CONFLICT`.
+  The UI keeps one request ID while the cart, details and total are unchanged.
+- Mobile numbers accept `03XXXXXXXXX`, `+92`/`92` prefixes, spaces and dashes,
+  and are stored as `03XXXXXXXXX`. Order numbers are `DD-` plus 8 characters
+  from an unambiguous alphabet, unique per store.
+- Seller statuses: placed → confirmed → shipped → delivered; cancel from placed,
+  confirmed or shipped. Cancellation restocks the variants. `from_status` must
+  match (409 `ORDER_STATUS_CHANGED`); invalid moves return `ORDER_TRANSITION_INVALID`.
+  Every change appends an `OrderEvent`.
+- Tracking requires both order number and mobile number and returns the same
+  404 `ORDER_NOT_FOUND` for an unknown order or a wrong phone. Five failures per
+  client IP or per order number in 15 minutes return 429 `TRACKING_RATE_LIMITED`.
+  The view omits name, phone and address and states `tracking_source:
+  "seller_updates"`; the UI says this is not live courier tracking.
+- Logs record order IDs and statuses only, never customer details.
+
+## Assistant boundary
+
+The chatbot cannot read or change orders. Prompt `web-assistant-0.1.6` and the
+`orders_unavailable` reply direct customers to the cart/COD checkout and the
+Track order page and tell them not to share private details in chat. Chat order
+lookup with backend ownership verification is future work.
+
+## Verification and limits
+
+Verified locally on SQLite: backend tests in `test_orders.py` (quote, placement,
+idempotency, conflicts, stock races via conditional updates, status flow,
+restock, tracking privacy and rate limiting, store isolation) and the
+`checkout.spec.ts` browser flow (cart editing, checkout, receipt, wrong/right
+phone tracking, seller confirm/ship, sold-out/unavailable lines, stale quote).
+
+Not verified: PostgreSQL behavior including concurrent `IntegrityError` replay,
+a shared limiter for multiple API workers (the limiter is per process), real
+payment/courier integration and WhatsApp ordering. The default COD policy text
+was updated by migration `0006` only when it still matched the original default.

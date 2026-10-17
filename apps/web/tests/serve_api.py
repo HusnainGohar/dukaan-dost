@@ -37,7 +37,7 @@ class BrowserModelFixture:
         last = messages[-1]["content"]
         if "failure-fixture" in last:
             raise AssistantFailure("MODEL_UNAVAILABLE")
-        if schema is Plan:
+        if issubclass(schema, Plan):
             return Plan(
                 action="handover" if "shopkeeper" in last else "policies",
                 product_ids=[],

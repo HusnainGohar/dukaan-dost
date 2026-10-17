@@ -5,7 +5,8 @@
 | API | `services/api/src/dukaan_api/main.py:create_app`, `config.py:Settings` | [Catalog API](modules/catalog-api.md) |
 | Persistence | `models.py`, `db.py:make_engine`, `services/api/migrations/versions/0001_foundation.py` | [Catalog API](modules/catalog-api.md) |
 | Fixtures | `services/api/src/dukaan_api/seed.py:seed`, `data/demo/catalog.json` | [Catalog API](modules/catalog-api.md) |
-| Sample copy upgrades | `services/api/migrations/versions/0004_store_name.py`, `0005_policy_copy.py`; preservation/version tests in `test_foundation.py` | [Customer storefront](modules/customer-storefront.md) |
+| Sample copy upgrades | `services/api/migrations/versions/0004_store_name.py`, `0005_policy_copy.py`, default-only COD text in `0006_orders.py`; preservation/version tests in `test_foundation.py` | [Customer storefront](modules/customer-storefront.md) |
+| Cart, COD orders, tracking | `services/api/src/dukaan_api/orders.py:router`, `Order`/`OrderItem`/`OrderEvent` in `models.py`, `0006_orders.py`; `apps/web/src/cart.ts`, `Checkout.tsx`, `Orders.tsx`; checks in `tests/test_orders.py`, `apps/web/tests/checkout.spec.ts` | [Orders](modules/orders.md) |
 | API checks | `services/api/tests/conftest.py`, `test_foundation.py` | [Setup](setup.md) |
 | WhatsApp intake | `services/api/src/dukaan_api/whatsapp.py:router`, `ingest`; `migrations/versions/0002_whatsapp.py` | [Channel](modules/whatsapp-channel.md) |
 | Durable delivery | `services/api/src/dukaan_api/worker.py:Worker`, `delivery.py:WhatsAppSender` | [Channel](modules/whatsapp-channel.md) |
@@ -26,9 +27,10 @@
 | n8n | `workflows/n8n/foundation-health.json` | [Workflow instructions](../workflows/n8n/README.md) |
 | AI boundary | `ai/README.md` | [Architecture](architecture.md) |
 | Research | `research/validate.py`, `research/datasets/development.json`, `research/experiment_manifest.json` | [Protocol](../research/protocol.md) |
+| Assistant smoke runner | `research/smoke_chat.py`, `services/api/tests/test_chat_smoke.py`; real synthetic runs only under ignored `research/private` | [Storefront chatbot](modules/storefront-chat.md) |
 
-There are no embedding, order or media-processing entry points yet. Chat uses
-direct catalog/policy lookup, not vector RAG or an n8n agent. The storefront and
+There are no embedding or media-processing entry points yet. Chat uses
+direct catalog/policy lookup, not vector RAG or an n8n agent, and cannot read orders. The storefront and
 opt-in local chatbot are the first phases of the revised local MVP.
 Real signed inbound intake was observed; outbound delivery remains blocked by
 Meta. Do not infer phone delivery from local tests or UI. Simulator source,

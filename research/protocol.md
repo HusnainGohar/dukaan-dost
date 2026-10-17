@@ -81,6 +81,14 @@ updates SHA-256 fixture hashes. Keep JSON line endings LF across checkouts.
 The manifest records planned conditions, `experiments_run: false`, `results: null`.
 This is structural validation, not an AI experiment or human annotation check.
 
+For engineering smoke checks only, `smoke_chat.py` runs six separate synthetic
+queries against the actual shared assistant with an installed local Ollama model.
+It records all replies/plans/errors and model/source provenance under ignored
+`research/private`; use a unique output name. Routing/source assertions do not
+score Roman Urdu or factual accuracy. This runner does not execute the registered
+A-D conditions, complete human annotation or change `experiments_run: false` in
+the research manifest. See the [chatbot guide](../docs/modules/storefront-chat.md).
+
 After any fixture edit regenerate the manifest and review it. Before final runs,
 add a frozen test manifest, experiment runner, scoring rubric, result schema and
 paper reproducibility package. Raw private outputs belong outside Git or in

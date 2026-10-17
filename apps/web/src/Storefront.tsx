@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Minus, Plus, RefreshCw, Search,
+  ShoppingBag, Truck,
+} from "lucide-react";
 import { api, message, money } from "./api";
 import type { Policy, ShopCatalogPage, ShopProduct, Store } from "./api";
+import { MAX_QUANTITY, useCart } from "./cart";
+import { CartView, TrackView } from "./Checkout";
 import Logo from "./Logo";
 import Chat from "./Chat";
 import "./storefront.css";
@@ -21,7 +26,16 @@ function ProductArt({ category }: { category: string }) {
 
 function ProductDetail({ product }: { product: ShopProduct }) {
   const [variantId, setVariantId] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState<"" | "added" | "full">("");
+  const cart = useCart();
   const selected = product.variants.find((variant) => variant.id === variantId);
+  const inCart = cart.items.find((item) => item.variant_id === variantId)?.quantity ?? 0;
+
+  function addToCart() {
+    if (!selected?.available) return;
+    setAdded(cart.add(selected.id, quantity) ? "added" : "full");
+  }
 
   return <article className="shop-detail" aria-label="Product details">
     <ProductArt category={product.category} />
@@ -34,7 +48,7 @@ function ProductDetail({ product }: { product: ShopProduct }) {
         {product.variants.map((variant) => <label key={variant.id}
           className={variantId === variant.id ? "shop-option selected" : "shop-option"}>
           <input type="radio" name="variant" value={variant.id}
-            checked={variantId === variant.id} onChange={() => setVariantId(variant.id)} />
+            checked={variantId === variant.id} onChange={() => { setVariantId(variant.id); setAdded(""); }} />
           <span><strong>{variant.size} / {variant.color}</strong>
             <small>{money(variant.unit_price_minor)} · {variant.available ? "In stock" : "Out of stock"}</small>
           </span>
@@ -45,14 +59,31 @@ function ProductDetail({ product }: { product: ShopProduct }) {
           <span>{selected.size} / {selected.color} — {selected.available ? "In stock" : "Out of stock"}</span></> :
           <span>Select a variant to see its current price and availability.</span>}
       </div>
-      <p className="shop-notice">Explore your options. Checkout and order tracking are not available yet.
-        Prices and availability are checked when you load or refresh this page, not reserved.</p>
+      <div className="shop-buy">
+        <div className="cart-stepper" role="group" aria-label="Quantity">
+          <button type="button" className="secondary" aria-label="Decrease quantity" disabled={quantity <= 1}
+            onClick={() => { setQuantity(quantity - 1); setAdded(""); }}><Minus size={16} aria-hidden="true" /></button>
+          <span className="cart-stepper-value" aria-live="polite">{quantity}</span>
+          <button type="button" className="secondary" aria-label="Increase quantity" disabled={quantity >= MAX_QUANTITY}
+            onClick={() => { setQuantity(quantity + 1); setAdded(""); }}><Plus size={16} aria-hidden="true" /></button>
+        </div>
+        <button type="button" className="shop-add icon-label" disabled={!selected?.available} onClick={addToCart}>
+          <ShoppingBag size={18} aria-hidden="true" />{selected && !selected.available ? "Out of stock" : "Add to cart"}</button>
+      </div>
+      {added === "added" && <p className="shop-added" role="status"><Check size={16} aria-hidden="true" />
+        Added to cart{inCart > 0 && ` (${inCart} in cart)`}. <a href="/shop?view=cart">View cart</a></p>}
+      {added === "full" && <p className="checkout-notice" role="alert">Your cart can hold up to 20 different items.</p>}
+      <p className="shop-notice">Pay cash on delivery. Prices and availability are confirmed again when you place your order.</p>
     </div>
   </article>;
 }
 
 export default function Storefront() {
-  const productId = new URLSearchParams(window.location.search).get("product");
+  const params = new URLSearchParams(window.location.search);
+  const view = params.get("view");
+  const page = view === "cart" || view === "track" ? view : null;
+  const productId = page ? null : params.get("product");
+  const cart = useCart();
   const [store, setStore] = useState<Store | null>(null);
   const [catalog, setCatalog] = useState<ShopCatalogPage | null>(null);
   const [product, setProduct] = useState<ShopProduct | null>(null);
@@ -89,8 +120,8 @@ export default function Storefront() {
       productId
         ? api<ShopProduct>(`/api/shop/products/${encodeURIComponent(productId)}`, "", options)
           .then((detail) => { if (!controller.signal.aborted) setProduct(detail); })
-        : api<ShopCatalogPage>(`/api/shop/products?${params}`, "", options)
-          .then((page) => { if (!controller.signal.aborted) setCatalog(page); }),
+        : page ? Promise.resolve() : api<ShopCatalogPage>(`/api/shop/products?${params}`, "", options)
+          .then((next) => { if (!controller.signal.aborted) setCatalog(next); }),
     ]).then(([nextStore, nextPolicies]) => {
       if (!controller.signal.aborted) { setStore(nextStore); setPolicies(nextPolicies); }
     }).catch((failure: unknown) => {
@@ -99,7 +130,7 @@ export default function Storefront() {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [productId, query, offset, reload]);
+  }, [productId, page, query, offset, reload]);
 
   const ready = !loading && !error;
 
@@ -110,11 +141,18 @@ export default function Storefront() {
         <span>{store?.name ?? "Dukaan Dost"}<small>Your everyday, thoughtfully chosen.</small></span></a>
       <nav aria-label="Shop navigation">
         <a href="/shop">Collection</a><a href="#shop-policies">Shop policies</a>
+        <a className="icon-label" href="/shop?view=track"><Truck size={16} aria-hidden="true" />Track order</a>
         <a href="/">Seller workspace</a>
+        <a className="shop-cart-link" href="/shop?view=cart" aria-label={`Cart, ${cart.count} ${cart.count === 1 ? "item" : "items"}`}>
+          <ShoppingBag size={20} aria-hidden="true" />
+          {cart.count > 0 && <span className="shop-cart-badge" key={cart.count} aria-hidden="true">{cart.count}</span>}
+        </a>
       </nav>
     </header>
     <main className="shop-main">
-      {!productId && <section className="shop-hero">
+      {page === "cart" && <CartView />}
+      {page === "track" && <TrackView />}
+      {!productId && !page && <section className="shop-hero">
         <div><p className="eyebrow">THE EVERYDAY COLLECTION</p>
           <h1>Find your next<br /><em>everyday favourite.</em></h1>
           <p>Cotton classics, easy layers and a little festive detail.
@@ -128,7 +166,7 @@ export default function Storefront() {
           <span className="shop-script">Aap ki dukaan ka digital saathi.</span>
         </div>
       </section>}
-      <section id="collection" className="shop-collection" aria-label="Shop collection">
+      {!page && <section id="collection" className="shop-collection" aria-label="Shop collection">
         <div className="shop-section-heading">
           <div><p className="eyebrow">STRAIGHT FROM THE SHOP</p>
             {productId ? <a className="icon-label" href="/shop"><ArrowLeft size={18} aria-hidden="true" />Back to collection</a> : <h2>Explore the collection</h2>}
@@ -183,13 +221,14 @@ export default function Storefront() {
               onClick={() => setOffset(offset + 9)}>Next<ChevronRight size={16} aria-hidden="true" /></button>
           </div>
         </div>}
-      </section>
-      <aside className="shop-assistant-plan">
+      </section>}
+      {!page && <aside className="shop-assistant-plan">
         <span className="tag">MEET DUKAAN DOST</span>
         <h2>A little help. A better find.</h2>
         <p>Ask about products and policies using the chat button at the bottom of your screen.
-          Find the right size, check availability or understand shop policies. Checkout and order tracking are not available yet.</p>
-      </aside>
+          Find the right size, check availability or understand shop policies. When you are ready,
+          add items to your cart and pay cash on delivery.</p>
+      </aside>}
       <section id="shop-policies" aria-label="Shop policies">
         <p className="eyebrow">GOOD TO KNOW</p><h2>Shop policies</h2>
         {ready ? <div className="shop-policies">
@@ -203,7 +242,8 @@ export default function Storefront() {
       <span>Everyday finds. Thoughtful choices.</span>
       <details className="shop-about"><summary>About this store</summary>
         <p>This preview uses sample products, inventory and policies, not a trading shop.
-          Purchases and order tracking are unavailable. Please do not enter personal information.</p>
+          Orders are saved by this preview for the seller to review; no courier or payment
+          provider is connected. Use test details rather than real personal information.</p>
       </details></footer>
     <Chat />
   </div>;

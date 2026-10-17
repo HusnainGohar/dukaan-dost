@@ -31,7 +31,7 @@ class FakeModel:
             raise AssistantFailure(self.failure)
         if self.hook:
             self.hook()
-        if schema is Plan:
+        if issubclass(schema, Plan):
             return Plan(action=self.action, product_ids=self.ids, policy_topics=["exchange"])
         return Answer(reply="Classic Black Cotton Kurta ki price PKR 2499.50 hai.")
 
@@ -141,7 +141,7 @@ def test_explicit_routing_paths_are_not_generated_fake_answers(chat, action):
             == 200
         )
     if action == "orders_unavailable":
-        assert "tracking abhi enabled nahi" in data["messages"][-1]["text"]
+        assert "Track order" in data["messages"][-1]["text"]
 
 
 @pytest.mark.parametrize("identifier", ["isolation-only-shirt", "archived-kurta", "invented"])
@@ -157,6 +157,25 @@ def test_model_cannot_select_other_store_archived_or_unknown_products(chat, iden
     assert len(model.calls) == 1
 
 
+def test_planner_schema_limits_choices_to_current_store(chat):
+    client, model, _ = chat
+    send(client, start(client))
+    schema = model.calls[0][1].model_json_schema()
+    products = schema["properties"]["product_ids"]["items"]["enum"]
+    assert "classic-black-kurta" in products
+    assert not {"isolation-only-shirt", "archived-kurta"} & set(products)
+    assert "exchange" in schema["properties"]["policy_topics"]["items"]["enum"]
+    with pytest.raises(ValueError):
+        model.calls[0][1](action="products", product_ids=["m-black"], policy_topics=[])
+
+
+def test_answer_schema_rejects_non_latin_script():
+    assert Answer.model_json_schema()["properties"]["reply"]["pattern"]
+    with pytest.raises(ValueError):
+        Answer(reply="\u0627\u06cc\u06a9\u0633\u0686\u06cc\u0646\u062c")
+    assert Answer(reply="Exchange 7 din ke andar hota hai.\nShukriya!").reply
+
+
 def test_product_and_policy_tools_read_current_store_facts(chat):
     client, model, _ = chat
     headers = start(client)
@@ -167,7 +186,7 @@ def test_product_and_policy_tools_read_current_store_facts(chat):
         json={"unit_price_minor": 253157, "stock": 0},
     )
     assert send(client, headers).status_code == 200
-    facts = json.loads(model.calls[-1][0][0]["content"].split("Facts: ")[1])
+    facts = json.loads(model.calls[-1][0][-1]["content"].split("Facts: ")[1])
     assert any(v["price_PKR"] == "2531.57" and not v["available"] for v in facts[0]["variants"])
     model.action = "policies"
     data = send(client, headers, "Exchange policy?").json()["data"]

@@ -5,6 +5,7 @@ import { api, message } from "./api";
 import type { CatalogPage, Policy, Store } from "./api";
 import ConversationInbox from "./Inbox";
 import Logo from "./Logo";
+import Orders from "./Orders";
 import ProductEditor, { NewProduct, ProductSummary } from "./ProductEditor";
 
 type Page = "Catalog" | "Conversations" | "Orders" | "Store policies";
@@ -160,10 +161,7 @@ export default function App() {
                 </>
               )}
               {visible && page === "Conversations" && <ConversationInbox token={token} />}
-              {visible && page === "Orders" && <section className="panel empty">
-                <span className="tag warning">Coming soon</span><h2>Your orders, all together</h2>
-                <p>Checkout, cash-on-delivery orders and order tracking are not available yet.</p>
-                <p>Orders will appear here once ordering is available.</p></section>}
+              {visible && page === "Orders" && <Orders token={token} />}
               {visible && page === "Store policies" && <section className="policy-grid">
                 {policies.map((policy) => <article className="panel" key={policy.id}>
                   <span className="tag">Revision {policy.version}</span><h2>{policy.topic === "cod" ? "COD" : policy.topic}</h2>

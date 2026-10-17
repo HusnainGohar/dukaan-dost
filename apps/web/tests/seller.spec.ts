@@ -56,7 +56,7 @@ test("catalog search, archive visibility and roadmap screens are truthful", asyn
   await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await expect(page.getByRole("heading", { name: "No conversations yet" })).toBeVisible();
   await page.getByRole("button", { name: "Orders", exact: true }).click();
-  await expect(page.getByText("Checkout, cash-on-delivery orders and order tracking are not available yet.")).toBeVisible();
+  await expect(page.getByLabel("Order status")).toBeVisible();
   await page.getByRole("button", { name: "Store policies", exact: true }).click();
   await expect(page.getByRole("heading", { name: "COD", exact: true })).toBeVisible();
   await page.locator("article").filter({ has: page.getByRole("heading", { name: "exchange", exact: true }) })

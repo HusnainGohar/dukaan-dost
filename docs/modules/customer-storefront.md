@@ -38,7 +38,8 @@ Public variants expose ID, size, color, integer unit price and boolean availabil
 They omit SKU and exact stock count. No seller token, inbox or customer data is
 needed or returned. Existing seller writes and conversation APIs stay authenticated.
 Catalog/policy routes remain read-only. Separate token-scoped chat writes are
-documented in the [chatbot guide](storefront-chat.md); cart/order routes do not exist.
+documented in the [chatbot guide](storefront-chat.md); cart, COD order and private
+tracking routes are documented in the [orders guide](orders.md).
 
 Customer search matches every whitespace-separated term against literal
 title/description/SKU substrings, allowing "black kurta" to find "Black Cotton
@@ -71,10 +72,12 @@ retrieval or AI. Seller phrase-search behavior is unchanged.
   defaults for `demo-clothing`, preserving customized names/policies and other stores.
   Changed existing policies increment their source version; freshly seeded text
   starts at version 1. Downgrades deliberately leave published copy/versions intact.
-- Cart/COD and order tracking are visibly marked as not enabled. The real chat
+- Product details add a quantity stepper and Add to cart; the header shows Track
+  order and a cart link with an item badge. Cart, checkout, receipt and tracking
+  pages are described in the [orders guide](orders.md). The real chat
   modal opens from a fixed bottom-right launcher on collection and detail pages.
-  It reports when server-side chat is disabled or inference fails; it does not
-  pretend that orders exist. Lucide icons replace text arrows in collection links,
+  It reports when server-side chat is disabled or inference fails; it cannot read
+  orders. Lucide icons replace text arrows in collection links,
   product actions, pagination, search and refresh while preserving text labels.
 
 ## Running and verification
@@ -96,12 +99,11 @@ failures/retry and mobile overflow. Run it with the existing seller suite.
    engineering selection is not research selection.
 2. Extend direct catalog/policy tools with versioned knowledge retrieval and n8n
    orchestration. Sessions, local AI and takeover are implemented in the chat slice.
-3. Add cart, fresh quote, explicit COD confirmation and transactional orders.
-4. Add private owned-order lookup and seller-maintained shipping statuses; real
-   courier integration needs separate credentials, scope and acceptance.
-   Customers can supply an order number in chat, but the backend must verify
-   ownership before returning private status/details. Do not implement a public
-   order-number-only lookup. This requires the order phase, not model memory.
+3. Done under D026: cart, fresh quote, explicit COD confirmation, transactional
+   orders, seller statuses and private storefront tracking ([orders](orders.md)).
+4. Add chatbot order lookup reusing the same ownership check (order number plus
+   checkout mobile number); real courier integration needs separate credentials,
+   scope and acceptance. Do not implement a public order-number-only lookup.
 5. Connect the shared assistant to WhatsApp when Meta permits delivery, retaining
    signature verification, messaging-window checks and outbox recovery.
 

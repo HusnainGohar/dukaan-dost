@@ -70,7 +70,14 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
   AI, access and unavailable-commerce disclosures.
 - [ ] Complete reviewed Roman Urdu evaluation, vector RAG and n8n assistant integration;
   local engineering model selection is not a research comparison.
-- [ ] Implement cart/COD checkout and private order tracking in subsequent phases.
+- [x] Local client cart, server-priced quote with flat delivery fee, explicit COD
+  acceptance, idempotent stock-safe order placement and seller order screen with
+  confirm/ship/deliver/cancel (cancellation restocks) under D026.
+- [x] Private storefront order tracking by order number plus checkout mobile
+  number, uniform not-found errors, failure rate limiting and seller-updates
+  disclaimer; assistant points customers to cart/checkout and Track order.
+- [ ] Verify orders on PostgreSQL, a multi-worker tracking limiter, and chatbot
+  order lookup tools (the assistant cannot read orders yet).
 
 Real payments, courier integrations and production authentication/deployment are
 separate future milestones. The simulator is removed from the plan and source;
@@ -89,6 +96,8 @@ the storefront is the customer development interface.
   retained in progress only, not current product functionality.
 - [x] 72 API/repository checks and seven browser checks, migration/model consistency and production UI build.
 - [ ] Review development cases and compare LLM/embedding candidates.
+- [x] Repeatable six-case real local assistant smoke runner with model/source
+  provenance, explicit route failures and pending manual language/factual review.
 - [ ] Versioned store-scoped pgvector ingestion and retrieval.
 - [ ] n8n agent with catalog, variant, knowledge and handover tools.
 - [ ] Accept Roman Urdu responses/language switching on reviewed cases; local

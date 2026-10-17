@@ -221,6 +221,99 @@ class WebSession(Base):
     busy_until: Mapped[int] = mapped_column(Integer, default=0)
 
 
+ORDER_STATUSES = ("placed", "confirmed", "shipped", "delivered", "cancelled")
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        UniqueConstraint("store_id", "id", name="uq_order_store_id"),
+        UniqueConstraint("store_id", "order_number", name="uq_order_number"),
+        UniqueConstraint("store_id", "request_id", name="uq_order_request"),
+        CheckConstraint(
+            "status IN ('placed','confirmed','shipped','delivered','cancelled')",
+            name="ck_order_status",
+        ),
+        CheckConstraint("payment_method = 'cod'", name="ck_order_payment"),
+        CheckConstraint(
+            "subtotal_minor >= 0 AND delivery_fee_minor >= 0 "
+            "AND total_minor = subtotal_minor + delivery_fee_minor",
+            name="ck_order_totals",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
+    order_number: Mapped[str] = mapped_column(String(20))
+    request_id: Mapped[str] = mapped_column(String(36))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    customer_name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str] = mapped_column(String(11))
+    address: Mapped[str] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(60))
+    notes: Mapped[str] = mapped_column(String(300), default="")
+    payment_method: Mapped[str] = mapped_column(String(10), default="cod")
+    status: Mapped[str] = mapped_column(String(20), default="placed")
+    subtotal_minor: Mapped[int] = mapped_column(Integer)
+    delivery_fee_minor: Mapped[int] = mapped_column(Integer)
+    total_minor: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[int] = mapped_column(Integer, index=True)
+    updated_at: Mapped[int] = mapped_column(Integer)
+    items: Mapped[list[OrderItem]] = relationship(order_by="OrderItem.id", lazy="selectin")
+    events: Mapped[list[OrderEvent]] = relationship(order_by="OrderEvent.id", lazy="selectin")
+
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "order_id"],
+            ["orders.store_id", "orders.id"],
+            name="fk_order_item_order",
+        ),
+        CheckConstraint("quantity BETWEEN 1 AND 10", name="ck_order_item_quantity"),
+        CheckConstraint(
+            "unit_price_minor >= 0 AND line_total_minor = unit_price_minor * quantity",
+            name="ck_order_item_total",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[str] = mapped_column(String(64))
+    order_id: Mapped[str] = mapped_column(String(64), index=True)
+    # Snapshot of what the customer accepted; later catalog edits never rewrite orders.
+    variant_id: Mapped[str] = mapped_column(String(64))
+    product_id: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(160))
+    sku: Mapped[str] = mapped_column(String(64))
+    size: Mapped[str] = mapped_column(String(20))
+    color: Mapped[str] = mapped_column(String(40))
+    unit_price_minor: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[int] = mapped_column(Integer)
+    line_total_minor: Mapped[int] = mapped_column(Integer)
+
+
+class OrderEvent(Base):
+    __tablename__ = "order_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["store_id", "order_id"],
+            ["orders.store_id", "orders.id"],
+            name="fk_order_event_order",
+        ),
+        CheckConstraint(
+            "status IN ('placed','confirmed','shipped','delivered','cancelled')",
+            name="ck_order_event_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    store_id: Mapped[str] = mapped_column(String(64))
+    order_id: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[int] = mapped_column(Integer)
+
+
 class WebTurn(Base):
     __tablename__ = "web_turns"
     __table_args__ = (

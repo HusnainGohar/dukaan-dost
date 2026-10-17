@@ -332,6 +332,8 @@ def test_policy_copy_migration_preserves_custom_text_and_versions(database_url, 
         "POLICIES"
     ]
     policy_id = f"demo-clothing-{topic}"
+    # 0006 updates the unchanged COD copy again once checkout exists.
+    upgraded = 9 if topic == "cod" else 8
     config = Config(str(API / "alembic.ini"))
     command.downgrade(config, "0004_store_name")
     engine = make_engine(database_url)
@@ -349,16 +351,16 @@ def test_policy_copy_migration_preserves_custom_text_and_versions(database_url, 
         with Session(engine) as db:
             policy = db.get(Policy, policy_id)
             assert policy.content == (original if custom else expected)
-            assert policy.version == (7 if custom else 8)
+            assert policy.version == (7 if custom else upgraded)
             assert db.get(Policy, "isolation-store-delivery").content == original
         command.downgrade(config, "0004_store_name")
         with Session(engine) as db:
             policy = db.get(Policy, policy_id)
             assert policy.content == (original if custom else expected)
-            assert policy.version == (7 if custom else 8)
+            assert policy.version == (7 if custom else upgraded)
         command.upgrade(config, "head")
         with Session(engine) as db:
-            assert db.get(Policy, policy_id).version == (7 if custom else 8)
+            assert db.get(Policy, policy_id).version == (7 if custom else upgraded)
     finally:
         engine.dispose()
 

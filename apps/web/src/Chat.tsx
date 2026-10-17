@@ -234,11 +234,11 @@ export default function Chat() {
             <RefreshCw size={19} aria-hidden="true" /><span><strong>Know before you buy</strong><small>Exchange &amp; shop policies</small></span><ArrowUpRight size={17} aria-hidden="true" />
           </button>
         </div>
-        <div className="chat-welcome-note"><ShieldCheck size={16} aria-hidden="true" /><span>Products &amp; policies only for now.<br />Checkout and parcel tracking are not enabled.</span></div>
+        <div className="chat-welcome-note"><ShieldCheck size={16} aria-hidden="true" /><span>Ask about products &amp; policies.<br />Order from your cart and check status on Track order.</span></div>
       </section>}
       <details className="chat-information">
         <summary><Info size={14} aria-hidden="true" />Chat information</summary>
-        <p>AI can make mistakes; check product details. Orders, checkout and parcel tracking are not enabled. Do not share private information.</p>
+        <p>AI can make mistakes; check product details. Chat cannot place, verify or change orders; use the cart and Track order instead. Do not share private information.</p>
         <p>This tab stores a private chat access token for up to 24 hours. New chat disconnects this tab; saved messages remain in the seller inbox.</p>
       </details>
       {view && <div className="shop-chat-meta">

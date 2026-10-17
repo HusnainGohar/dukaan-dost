@@ -15,7 +15,37 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
+## Cart, COD checkout and private tracking (17 October 2026, uncommitted)
+
+The user chose cart + COD checkout, then private order tracking, as the next
+Version 0.1 slice (D026, [orders guide](modules/orders.md)). Implemented:
+localStorage cart of variant IDs/quantities; server quote with flat
+`DELIVERY_FEE_MINOR`; explicit COD acceptance of the exact total; idempotent
+`request_id` placement with conditional stock/price updates in one transaction;
+receipt with order number; seller Orders tab with confirm/ship/deliver/cancel
+(restock) and optimistic status checks; tracking by order number plus checkout
+mobile number with uniform not-found errors, per-process failure rate limiting
+and no name/phone/address in the view. Migration `0006_orders` adds the tables
+and updates only the original default COD policy text. Prompt
+`web-assistant-0.1.6` and the `orders_unavailable` reply point customers to the
+cart and Track order page; the assistant still cannot read orders.
+
+Verification (local, SQLite): **181 backend tests** (28 new in `test_orders.py`;
+one existing WhatsApp status test failed once in a full run, then passed alone, in
+its file and in a full rerun), **26 browser tests** including two new checkout/
+tracking flows, frontend build, browser-test TypeScript, Ruff lint/format,
+research validation (catalog hash updated) and diff whitespace checks. The local
+preview database was migrated to `0006_orders`; a manual test order was placed and
+tracked in the browser at desktop and 390 px widths.
+
+Not verified: PostgreSQL (including concurrent request-ID races), multiple API
+workers sharing the tracking limiter, payment/courier integrations and WhatsApp
+ordering. Statuses are seller-maintained, not courier tracking.
+
 ## Storefront polish publication checkpoint (17 October 2026)
+
+Published as `4ca6f94` on `origin/version/0.1`; exact remote SHA and 0-ahead/0-behind
+state were verified with a clean worktree before starting the next slice.
 
 The user authorized committing and pushing the accumulated presentation/default-copy
 work on `version/0.1`, then continuing remaining Version 0.1 work. The entries below
@@ -34,6 +64,67 @@ Next pending assistant work is the previously approved larger Qwen candidate and
 actual Roman Urdu language-quality checks; its earlier DNS failure is not resolved
 by browser fixture tests. Vector RAG/n8n, COD ordering and private tracking remain
 pending, with WhatsApp delivery acceptance separate.
+
+## Continuing assistant quality verification (17 October 2026)
+
+Added `research/smoke_chat.py`: six independent synthetic real-model cases through
+the existing shared assistant, using a disposable seeded database rather than
+private preview chats/data. Records are written only under ignored
+`research/private`, with model digest, prompt, source/catalog hashes, git state,
+plans/replies/evidence/timings, explicit failures and pending manual review.
+The runner refuses to overwrite prior outputs and never equates routing success
+with language/factual acceptance. It does not change the preview model or execute
+the registered A-D research conditions.
+Verification: **5 focused runner tests**, Ruff lint/format and diff whitespace
+checks passed. An attempted rerun to the same output path was refused and the
+original report's SHA256 stayed unchanged. The new runner/docs are subsequent
+uncommitted work, separate from the published UI checkpoint.
+
+An actual `qwen3:1.7b` / `web-assistant-0.1.4` run against the revised synthetic
+catalog matched **3/6 routing/source expectations**: product price/stock,
+unsupported tracking and handover. Exchange selected the size guide and repeated
+the question; delivery failed with `MODEL_TOOL_SELECTION_INVALID`; requested
+English exchange unnecessarily clarified. The product answer retained PKR 2499.50
+and M/Black availability in Roman Urdu, but this does not accept policy/language
+quality. The run intentionally exited 1; all six cases/errors were saved locally.
+These are engineering observations, not reviewed research scores or a regression
+claim against earlier different prompts/questions/catalog content.
+
+### Prompt 0.1.5 constrained decoding (uncommitted)
+
+`web-assistant-0.1.5` adds per-request enum planner schemas (store IDs/topics),
+policy "about" snippets, mixed Roman Urdu/English planner examples, an ASCII-only
+reply pattern and facts placed after the conversation. The smoke tracking query
+was changed because it duplicated a planner few-shot example and inflated that
+pass. **153 backend tests** (including new schema-constraint tests), **24 browser
+tests** (fixture updated for the per-store plan schema) and Ruff pass.
+
+Actual `qwen3:1.7b` runs (`smoke-qwen3-1.7b-prompt015*.jsonl`, local only):
+- Before the ASCII constraint, two policy replies switched to Urdu script and
+  looped until the 600-token limit (`MODEL_RESPONSE_INCOMPLETE`).
+- Final run: exchange, delivery, tracking, requested English and handover all
+  routed correctly (5/6). The product case retrieved the correct kurta and correct
+  PKR 2499.50/available facts, but also selected an unrequested product, so it
+  is counted as a mismatch.
+- Unreviewed but visible quality failures remain: delivery was answered in
+  English, and the exchange reply partly echoed the question with weak Roman Urdu.
+  Successive prompt edits moved 1.7B errors between cases rather than removing
+  them; further 1.7B prompt tuning was stopped. Quality is not accepted.
+
+A second `qwen3:4b` download attempt (90-minute client limit) ran about 68
+minutes. Progress repeatedly regressed (peaks of 50%, 80% and 70%, falling back to
+30-40%), consistent with chunk retries on an unstable connection, then was
+stopped manually. Installed inventory still lists only `qwen3:1.7b`; partial
+blobs remain in Ollama's store for a later resume. The 4B candidate remains
+blocked on a completed download, then actual inference verification.
+
+The previously approved `qwen3:4b` download was resumed after publication.
+Reported blob progress reached 20%, then restarted at 0%; the bounded client
+stopped waiting after 15 minutes and exited 1. A subsequent installed-model
+inventory still listed only `qwen3:1.7b`. The 4B candidate is not installed or
+inference-verified; this attempt does not establish a DNS cause or a completed
+download. Preview configuration remains unchanged. Download readiness and actual
+candidate replies must be verified separately before switching models.
 
 ## Composer focus and new-chat confirmation (17 October 2026)
 

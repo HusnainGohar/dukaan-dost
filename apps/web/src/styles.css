@@ -115,3 +115,31 @@ p.error { padding: 10px; border-radius: 6px; }
   .product-card .tag { margin-left: 53px; }
   .policy-grid { grid-template-columns: 1fr; }
 }
+select { width: 100%; margin-top: 5px; padding: 10px 12px; border: 1px solid #cad6cc; border-radius: 7px; background: white; color: #24352f; font: inherit; }
+button.secondary.danger { color: #9a3029; border-color: #e7c4bf; }
+button.secondary.danger:hover { background: #fff1ee; }
+.order-row { display: grid; gap: 6px; width: 100%; text-align: left; background: white; color: #24352f; border: 1px solid #e0e7de; border-radius: 12px; padding: 16px; font-weight: 400; }
+.order-row:hover { border-color: #b9cbbb; filter: none; }
+.order-row.selected { border-color: #3d8056; box-shadow: 0 0 0 1px #3d8056; }
+.order-row-head, .order-row-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.order-detail { display: grid; gap: 18px; }
+.order-detail h2 { margin: 0 0 4px; }
+.order-detail .eyebrow { margin-bottom: 4px; font-size: 11px; letter-spacing: 1px; }
+.order-detail-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.order-customer { display: grid; gap: 8px; padding: 14px; border-radius: 10px; background: #f6f9f3; }
+.order-customer p { display: flex; align-items: start; gap: 8px; margin: 0; overflow-wrap: anywhere; }
+.order-customer svg { flex-shrink: 0; margin-top: 2px; color: #41715b; }
+.order-lines { list-style: none; padding: 0; margin: 0; display: grid; }
+.order-lines li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid #edf0e5; }
+.order-lines small { display: block; color: #65746a; font-size: 12px; margin-top: 2px; }
+.order-totals { display: grid; gap: 8px; margin: 0; }
+.order-totals div { display: flex; justify-content: space-between; gap: 12px; }
+.order-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.order-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; border-left: 2px solid #dce4d3; padding-left: 14px; }
+.order-history li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #65746a; }
+.order-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.order-status-placed { background: #fbf3e1; color: #805e20; }
+.order-status-confirmed { background: #e6f0fa; color: #24527a; }
+.order-status-shipped { background: #efe9f8; color: #5a3d86; }
+.order-status-delivered { background: #ebf4ec; color: #2b6948; }
+.order-status-cancelled { background: #fbeceb; color: #9a3029; }

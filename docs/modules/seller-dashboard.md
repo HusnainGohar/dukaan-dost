@@ -40,7 +40,10 @@ The server, not the browser, selects the store.
   Takeover cancels unfinished web generations, including across a quick resume.
   Customer chat shows source references/model metadata; the seller inbox does not
   yet display the tool/evidence audit.
-- Orders is explicitly a planned 0.2 shell with no mock orders or sales numbers.
+- Orders lists storefront COD orders (status filter, refresh) with a detail panel:
+  customer contact and address, lines, totals, status history and Confirm order,
+  Mark shipped, Mark delivered and two-step Cancel order actions. Stale updates
+  are rejected with a reload message. See the [orders guide](orders.md).
 - Policies show persisted sample store content, visible source versions and
   source IDs under Policy reference.
 - Product-oriented workspace/access labels retain a collapsed About workspace
@@ -75,5 +78,6 @@ and uses the root virtual environment. Adapt launcher paths explicitly for Linux
 Add polling/events, inbox AI evidence and authenticated seller sessions in their
 scheduled phases. Decision D023 advances the storefront and shared customer chat;
 catalog browsing remains read-only, while [local chat](storefront-chat.md) is
-implemented with product/policy tools. Orders remain unimplemented.
+implemented with product/policy tools. Storefront COD orders are managed in the
+Orders tab; there are no sales metrics or chat order tools.
 Refresh does not yet poll other sellers' edits or resolve concurrent-edit conflicts.

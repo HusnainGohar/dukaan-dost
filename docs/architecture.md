@@ -67,8 +67,9 @@ Later: vector RAG / n8n agent; WhatsApp -> shared assistant -> WhatsApp outbox
 Customer sessions, chat endpoints, direct AI read tools and seller replies are
 implemented; vector RAG and n8n agent orchestration are not. Web chat uses a
 24-hour capability, not the development seller token or verified customer identity.
-Customer order tracking later requires private ownership verification,
-not a publicly enumerable order ID. COD transactions remain backend-owned.
+Storefront COD orders and private tracking (order number plus checkout mobile
+number, not an enumerable order ID) are implemented under D026; chat cannot read
+orders yet. COD transactions remain backend-owned.
 Web tests will not establish WhatsApp delivery or compliance.
 Decision D024 removes the offline simulator. The storefront chatbot is the
 development interface: product/policy questions first, then backend-owned
@@ -126,14 +127,17 @@ have a store/channel uniqueness constraint in preparation for intake deduplicati
 Actual intake and the basic text worker use these constraints. The web assistant
 loads the last eight messages explicitly; storing history is not unlimited model memory.
 
-Future migrations add multi-number mappings, knowledge chunks, tool audit,
-carts, quotes, order snapshots and media. Avoid migrating unimplemented
-commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
+Future migrations add multi-number mappings, knowledge chunks, tool audit
+and media. Migration `0006_orders` adds orders, order items and status events;
+carts stay client-side and quotes are computed per request, not stored.
+Avoid migrating unimplemented commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
 
 ## Reliability and production gaps
 
 Foundation edits are committed transactionally and duplicate create requests
-that violate constraints roll back completely. No order flow exists yet.
+that violate constraints roll back completely. COD order placement decrements
+stock with conditional updates in one transaction and is idempotent per request
+ID; this is verified on SQLite only ([orders](modules/orders.md)).
 Production seller authentication, TLS, tenant provisioning, n8n model orchestration
 and retention automation remain future work. Local SQLite does not prove
 PostgreSQL locking, pgvector retrieval, or cross-process reliability.

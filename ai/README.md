@@ -32,8 +32,8 @@ Required agent rules:
 - Generate concise Roman Urdu, switching language when requested.
 - Return validated reply text, product IDs, structured actions, handover flag and
   evidence references; do not expose reasoning traces.
-- Human mode pauses automation. Order confirmation belongs to the later COD phase
-  of the revised local MVP and requires a fresh accepted backend quote.
+- Human mode pauses automation. Web COD orders are placed by the storefront
+  checkout from a fresh accepted backend quote, never by the assistant.
 
 See [architecture](../docs/architecture.md), [research protocol](../research/protocol.md)
 and [roadmap](../docs/roadmap.md).

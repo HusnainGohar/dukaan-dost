@@ -91,10 +91,11 @@ not_applicable`, never a fake pgvector success.
 synthetic and prices are integer minor units: `249950` = PKR 2,499.50.
 The seed command is idempotent and preserves edits; it is not a reset command.
 Run `alembic upgrade head` on existing databases before restarting the API.
-Head `0005_policy_copy` includes default-only upgrades for the Rang Clothing shop
-name and six sample policies. Custom names/text stay unchanged. Migrated policy
+Head `0006_orders` adds order tables and includes default-only upgrades for the
+Rang Clothing shop name and six sample policies (COD text updated again in 0006). Custom names/text stay unchanged. Migrated policy
 content increments its source version; fresh seed content starts at version 1.
 These data migrations intentionally do not reverse copy/version changes on downgrade.
+`DELIVERY_FEE_MINOR` (default `25000` = Rs 250) sets the flat COD delivery fee.
 For a separate read of the test store, run a separate private API configuration
 with `DEV_STORE_ID=isolation-store`. Never take store identity from input text.
 
@@ -123,18 +124,19 @@ needs no admin token. Compose forwards both storefront settings from the root
 environment; recreate the API service after changing its environment.
 
 This is an opt-in local storefront, not production authentication/deployment.
-Local AI chat is an additional opt-in slice under D025; checkout and private order
-tracking remain later phases.
+Local AI chat is an additional opt-in slice under D025. Cart, COD checkout and
+private order tracking (D026) use the same storefront setting; see the
+[orders guide](modules/orders.md).
 See the [storefront guide](modules/customer-storefront.md).
 
 Focused verification:
 
 ```powershell
 $env:WHATSAPP_ENABLED = "false"
-.\.venv\Scripts\python -m pytest services\api\tests\test_storefront.py services\api\tests\test_foundation.py -q
+.\.venv\Scripts\python -m pytest services\api\tests\test_storefront.py services\api\tests\test_orders.py services\api\tests\test_foundation.py -q
 Set-Location apps\web
 npm.cmd run build
-npm.cmd run test:e2e -- storefront.spec.ts seller.spec.ts
+npm.cmd run test:e2e -- storefront.spec.ts checkout.spec.ts seller.spec.ts
 ```
 
 ## Local Ollama chat
@@ -165,8 +167,8 @@ $env:CHAT_MODEL_TIMEOUT = "180"
 ```
 
 Start Vite normally and open `/shop` -> Ask Dukaan Dost. Test product names,
-price/availability, exchange policy and shopkeeper handover. Tracking questions
-must report that orders/tracking are not enabled. The first CPU response may be
+price/availability, exchange policy and shopkeeper handover. Order questions
+should point to the cart/COD checkout and Track order page; chat cannot read orders. The first CPU response may be
 slow; errors remain visible, and Retry same message preserves its UUID/inbound.
 Use New chat after expiry or the 40-turn limit. Sessions are private anonymous
 capabilities, **not** verified customer/order identities. Do not share personal data.
@@ -225,6 +227,19 @@ need ports 8000/5173 free: stop your local services first; tests intentionally r
 to reuse an existing service. If Chromium is missing, run
 `npx.cmd playwright install chromium` and retry. Ignored browser fixture databases
 and failure artifacts live under `apps/web/test-results`.
+
+For actual local inference rather than injected browser fixtures:
+
+```powershell
+.\.venv\Scripts\python research\smoke_chat.py --model qwen3:1.7b --output research\private\smoke-1.7b.jsonl
+```
+
+Requires an already-installed model and the running local Ollama service. Use a
+new filename; raw synthetic replies/provenance stay in ignored `research/private`.
+The runner creates its own disposable SQLite fixture database, never uses the
+preview database, and does not change its model configuration. Exit 0 checks
+routing/sources only; manually review language and factual accuracy separately.
+See the [chatbot guide](modules/storefront-chat.md#repeatable-real-model-smoke-checks).
 
 The same API suite can target a **disposable PostgreSQL database** ending in
 `_test`, with pgvector available. Create that separate database explicitly first:

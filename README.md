@@ -30,11 +30,14 @@ The opt-in local [customer storefront](docs/modules/customer-storefront.md) at
 and policies without a seller token. The seller dashboard stays at `/`.
 The opt-in [chatbot](docs/modules/storefront-chat.md) answers product/policy
 questions, persists private tab sessions and supports seller takeover/replies.
-Carts, checkout, orders and shipping are **not implemented** yet.
+Customers can add items to a cart, place cash-on-delivery orders and privately
+track them with order number plus mobile number; sellers confirm, ship, deliver
+or cancel orders ([orders guide](docs/modules/orders.md)). There is no payment
+provider or courier integration, and statuses are seller-maintained.
 
-Once orders exist, the chatbot will look up order/shipping status using an order number plus
-verified ownership. An order number alone must not expose private customer data.
-The same assistant and backend tools will later serve WhatsApp.
+The chatbot cannot read orders yet. Chat order lookup will reuse the same
+order number plus mobile ownership check; an order number alone never exposes
+private data. The same assistant and backend tools will later serve WhatsApp.
 
 ## Monorepo
 
@@ -87,7 +90,7 @@ Release tags, merges and subsequent publication require explicit authorization.
 
 RAG answers policies and descriptive searches; live backend tools answer current
 price, stock and order status. Business operations stay in the backend. Every
-record is store scoped. Human takeover must pause automation. COD ordering later
+record is store scoped. Human takeover must pause automation. COD ordering
 requires explicit acceptance of a fresh quote and idempotent confirmation.
 
 See [roadmap](docs/roadmap.md), [architecture](docs/architecture.md),
