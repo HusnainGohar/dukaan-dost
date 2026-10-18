@@ -94,11 +94,51 @@ does not yet invoke this assistant. No simulator is present.
 6. Explicit clarification, handover and unsupported-order paths use transparent
    deterministic messages, not a pretend AI answer or an error fallback.
 
-This is **direct structured lookup**, not embedding retrieval or completed RAG.
-No embeddings, pgvector knowledge index or n8n agent is wired. Price/stock are
-point-in-time facts, not reservations. JSON validation does not prove factual
+With the default `CHAT_RETRIEVAL=menu`, step 3 uses this **direct structured
+lookup** over the whole store menu; there is no embedding search. Price and stock
+are point-in-time facts, not reservations. JSON validation does not prove factual
 accuracy: generation can still hallucinate, and the UI warns customers to check
 product details. Evaluation and semantic output guarantees remain future work.
+
+### Vector retrieval and n8n engine (optional, D031)
+
+- `CHAT_RETRIEVAL=vector` replaces the full menu with vector candidates from
+  [knowledge.py](../../services/api/src/dukaan_api/knowledge.py):
+  - The top 5 products and top 3 policies nearest to the last two customer
+    messages.
+  - Embedded with `EMBEDDING_MODEL` (default `qwen3-embedding:0.6b`, 1024
+    dimensions) through local Ollama `/api/embed`.
+  - Chunks live in `knowledge_chunks` (migration `0008_knowledge_chunks`), keyed by
+    store, source and embedding model. Product chunks hold only title, category,
+    description, sizes and colours; prices and stock are always read live, so
+    stock changes never need re-embedding.
+  - Each search first runs a hash-based sync that embeds only new or changed text
+    and deletes stale chunks.
+  - PostgreSQL uses pgvector cosine distance; SQLite (tests and local) ranks in
+    Python.
+  - Embedding failures are explicit (`EMBEDDING_UNAVAILABLE`,
+    `EMBEDDING_MODEL_NOT_FOUND`, `EMBEDDING_HTTP_ERROR`,
+    `EMBEDDING_RESPONSE_INVALID`).
+  - The planner may only choose among the candidates; the backend reloads the live
+    rows (`CATALOG_CHANGED` if they vanished).
+- `CHAT_ENGINE=n8n` runs the same stages through
+  [storefront-assistant.json](../../workflows/n8n/storefront-assistant.json),
+  driven by [n8n_engine.py](../../services/api/src/dukaan_api/n8n_engine.py):
+  - The message endpoint posts a signed `state` token to `N8N_ASSISTANT_URL`,
+    sending `N8N_ASSISTANT_SECRET` as the `X-Dukaan-Assistant-Key` header.
+  - n8n calls `POST /api/assistant/n8n/step` (begin, plan, answer) and forwards the
+    backend-built Ollama chat requests unchanged.
+  - Each step returns either the next signed state plus Ollama request, or a signed
+    result.
+  - Tokens are HMAC-SHA256 with `N8N_TOOL_KEY`, kind-tagged and expiring.
+  - The step endpoint only serves turns still `processing` in the same store and
+    conversation, and the backend accepts only a result signed for this turn.
+  - Errors: `N8N_STATE_INVALID` and `N8N_STATE_EXPIRED` (step endpoint, 401);
+    `N8N_HTTP_ERROR`, `N8N_UNAVAILABLE` and `N8N_RESPONSE_INVALID` (message
+    endpoint, 503).
+  - The step route is not mounted in backend mode.
+- `prompt_version` gains `+vector` and/or `+n8n` so saved turns show which
+  pipeline answered.
 
 ## API and identity
 
@@ -129,7 +169,7 @@ ownership verification. Do not enter private information.
 - At most 40 turns per session, last 100 messages displayed, last eight used as
   model history. New chat is available at the limit; no hidden infinite memory.
 - At most 100 active products in the planner menu; larger catalogs return
-  `CHAT_CATALOG_LIMIT`. Selection is capped at three products/topics; product
+  `CHAT_CATALOG_LIMIT` in menu mode (use `CHAT_RETRIEVAL=vector`). Selection is capped at three products/topics; product
   descriptions, variants and policy text are bounded.
 - Ollama requests use JSON schema, `think: false`, temperature zero, a 16,384-token
   context and 600 output tokens. A conservative 14,000-byte messages/schema cap
@@ -165,14 +205,18 @@ ownership verification. Do not enter private information.
 
 ### Repeatable real-model smoke checks
 
-`research/smoke_chat.py` runs six independent synthetic questions through the
+`research/smoke_chat.py` runs nine independent synthetic questions through the
 actual shared assistant and an already-installed local Ollama model. It uses a
 disposable seeded SQLite database, not the seller's saved database or private
 chats. Cases cover price/stock, exchange, delivery, unavailable tracking, requested
-English and handover (the unavailable-tracking case became `order-status`). It does not download a model or change the preview's model.
+English and handover (the unavailable-tracking case became `order-status`), plus
+three paraphrases without catalog words (festive embroidery, winter shawl, office
+chinos). `--retrieval vector` runs the vector pipeline and records the embedding
+model. It does not download a model or change the preview's model.
 
 ```powershell
 .\.venv\Scripts\python research\smoke_chat.py --model qwen3:1.7b --output research\private\smoke-1.7b.jsonl
+.\.venv\Scripts\python research\smoke_chat.py --model qwen3:1.7b --retrieval vector --output research\private\smoke-vector.jsonl
 ```
 
 Use a new output filename per run; existing results are never overwritten.
@@ -182,7 +226,7 @@ replies, source references, elapsed time and explicit failures. Exit 1 indicates
 routing/source mismatch or model failure; exit 0 means only those structural
 checks matched. Factual/language review remains pending and quality acceptance
 is always false until separately reviewed. This is not a held-out evaluation,
-latency benchmark, migration test, vector RAG or n8n/WhatsApp acceptance.
+latency benchmark, migration test, retrieval-quality evaluation or n8n/WhatsApp acceptance.
 
 For human review, `research/review_sheet.py build` merges several run files into
 a blind CSV (grouped by question, shuffled within each) (model names hidden, fixed-text replies marked) and a
@@ -191,9 +235,22 @@ separate key; both must stay in `research/private`. Reviewers fill the Roman Urd
 `review_sheet.py score` reports routing, median time and grades per model.
 
 Follow [setup](../setup.md#local-ollama-chat) and migrate existing data to
-head (`0007_lookup_failures`, including `0003_web_chat`); no reset is needed. Host API is supported first. Compose
+head (`0008_knowledge_chunks`, including `0003_web_chat`) with the root command
+in setup; no reset is needed. Host API is supported first. Compose
 explicitly leaves chat disabled because container loopback is not the host's
 Ollama endpoint.
+
+`test_knowledge_n8n.py` uses a labelled deterministic word-hashing embedder and
+an in-process n8n relay to cover:
+
+- chunk sync and change detection, stale deletion and the price/stock exclusion;
+- vector ranking and the vector chat path;
+- token signing, expiry and tampering;
+- settings validation and an end-to-end n8n turn;
+- replay of a used state (409), forged results and the absent step route in
+  backend mode.
+
+The real-model and real-n8n runs are recorded in [progress](../progress.md).
 
 `test_web_chat.py` checks private scope, idempotency, restart recovery, expired
 sessions, the 40-turn boundary, interrupted lease recovery, model errors, current
@@ -239,5 +296,5 @@ tells customers to share only those two details and not addresses.
 Checks: five backend tests in `test_web_chat.py` (single-message match without a
 model call, collection across turns, uniform mismatch plus shared rate limit,
 store isolation, extraction) and one `web-chat.spec.ts` flow (starter card,
-missing mobile, wrong mobile, match, no private fields, evidence label). RAG,
-research comparisons and later WhatsApp integration remain pending.
+missing mobile, wrong mobile, match, no private fields, evidence label). Reviewed
+retrieval evaluation, research comparisons and later WhatsApp integration remain pending.

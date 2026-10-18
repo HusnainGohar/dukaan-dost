@@ -42,7 +42,7 @@ def test_smoke_records_every_case_without_claiming_language_acceptance(database_
         with Session(engine) as db:
             passed = SMOKE["run_cases"](db, FixtureModel(), records.append)
         assert passed is (outcome == "match")
-        assert len(records) == len(cases) == 6
+        assert len(records) == len(cases) == 9
         assert all(record["language_review"] == "pending" for record in records)
         assert all(record["factual_review"] == "pending" for record in records)
         assert all(record["seconds"] >= 0 for record in records)

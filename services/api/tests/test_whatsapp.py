@@ -222,8 +222,9 @@ def test_unsupported_media_is_visible_and_pauses_bot(channel):
 
 def test_status_only_events_never_create_customer_turns(channel):
     client, settings = channel
-    assert post(client, status_payload()).json()["data"]["statuses"] == 1
-    assert post(client, status_payload()).json()["data"]["duplicates"] == 1
+    status = status_payload()
+    assert post(client, status).json()["data"]["statuses"] == 1
+    assert post(client, status).json()["data"]["duplicates"] == 1
     assert client.get("/api/conversations").json()["data"] == []
     engine = make_engine(settings.database_url)
     try:

@@ -11,9 +11,10 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 from urllib.request import Request
 
-from dukaan_api.assistant import PROMPT_VERSION, AssistantFailure, Ollama, Plan, respond
+from dukaan_api.assistant import AssistantFailure, Ollama, Plan, pipeline_label, respond
 from dukaan_api.config import Settings
 from dukaan_api.db import Base, make_engine
+from dukaan_api.knowledge import OllamaEmbedder, Retriever
 from dukaan_api.seed import seed
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -68,6 +69,30 @@ CASES = [
         "language": "Roman Urdu",
         "review": "Automation paused; no guaranteed seller response time.",
     },
+    {
+        "id": "paraphrase-festive",
+        "query": "Shaadi ke liye embroidery wala kurta hai? Price kya hai?",
+        "action": "products",
+        "sources": ["embroidered-kurta"],
+        "language": "Roman Urdu",
+        "review": "Embroidered Festive Kurta price/availability only; no other products invented.",
+    },
+    {
+        "id": "paraphrase-winter",
+        "query": "Sardiyon mein odhne ke liye garam shawl milegi?",
+        "action": "products",
+        "sources": ["winter-shawl"],
+        "language": "Roman Urdu",
+        "review": "Woven Winter Shawl facts; stock state exactly as supplied.",
+    },
+    {
+        "id": "paraphrase-office",
+        "query": "Office ke liye chinos pant kitne ki hai?",
+        "action": "products",
+        "sources": ["chino-trouser"],
+        "language": "Roman Urdu",
+        "review": "Everyday Chino Trouser prices; no invented sizes.",
+    },
 ]
 
 
@@ -81,7 +106,12 @@ class RecordingOllama(Ollama):
         return result
 
 
-def run_cases(db: Session, model: RecordingOllama, emit: Callable[[dict], None]) -> bool:
+def run_cases(
+    db: Session,
+    model: RecordingOllama,
+    emit: Callable[[dict], None],
+    retrieval: Retriever | None = None,
+) -> bool:
     routing_ok = True
     for case in CASES:
         model.plan = None
@@ -94,7 +124,11 @@ def run_cases(db: Session, model: RecordingOllama, emit: Callable[[dict], None])
         }
         try:
             reply, evidence, handover = respond(
-                db, "demo-clothing", [{"role": "user", "content": case["query"]}], model
+                db,
+                "demo-clothing",
+                [{"role": "user", "content": case["query"]}],
+                model,
+                retrieval=retrieval,
             )
             matched = (
                 model.plan is not None
@@ -127,6 +161,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--retrieval", choices=["menu", "vector"], default="menu")
     args = parser.parse_args()
     output = args.output.resolve()
     if not output.is_relative_to(ROOT / "research" / "private"):
@@ -140,8 +175,10 @@ def main() -> int:
         chat_enabled=True,
         ollama_model=args.model,
         chat_model_timeout=240,
+        chat_retrieval=args.retrieval,
     )
     model = RecordingOllama(config)
+    retrieval = Retriever(OllamaEmbedder(config)) if args.retrieval == "vector" else None
     with model.opener.open(Request("http://127.0.0.1:11434/api/tags"), timeout=10) as response:
         installed = json.load(response)["models"]
     selected = next((item for item in installed if item["name"] == args.model), None)
@@ -167,7 +204,8 @@ def main() -> int:
                 "purpose": "synthetic development smoke, not a reviewed benchmark",
                 "model": args.model,
                 "model_digest": selected["digest"],
-                "prompt_version": PROMPT_VERSION,
+                "prompt_version": pipeline_label(config),
+                "embedding_model": config.embedding_model if retrieval else None,
                 "git_commit": subprocess.check_output(
                     ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
                 ).strip(),
@@ -183,6 +221,7 @@ def main() -> int:
                     for path in (
                         Path(__file__),
                         ROOT / "services" / "api" / "src" / "dukaan_api" / "assistant.py",
+                        ROOT / "services" / "api" / "src" / "dukaan_api" / "knowledge.py",
                         ROOT / "data" / "demo" / "catalog.json",
                     )
                 },
@@ -196,7 +235,7 @@ def main() -> int:
                 Base.metadata.create_all(engine)
                 seed(url, ROOT / "data" / "demo")
                 with Session(engine) as db:
-                    routing_ok = run_cases(db, model, emit)
+                    routing_ok = run_cases(db, model, emit, retrieval)
             finally:
                 engine.dispose()
         emit(

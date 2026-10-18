@@ -7,7 +7,8 @@ was observed, but **outbound phone delivery remains blocked by Meta**.
 `whatsapp.py` verifies/normalizes intake,
 `worker.py:Worker` processes durable jobs, and `delivery.py:WhatsAppSender` calls
 the official Graph messages endpoint. `main.py` exposes store-scoped seller inbox
-and recovery APIs. No n8n agent, embeddings, RAG or AI replies are implemented.
+and recovery APIs. WhatsApp has no AI replies: the web chat's optional
+embeddings and n8n engine (D031) are not wired to this channel.
 Basic text explicitly identifies itself as a connection test.
 
 Development now targets the storefront chatbot and shared backend assistant

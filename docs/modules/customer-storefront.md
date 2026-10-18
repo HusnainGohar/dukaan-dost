@@ -97,8 +97,8 @@ failures/retry and mobile overflow. Run it with the existing seller suite.
 
 1. Evaluate the implemented local Qwen assistant against reviewed Roman Urdu cases;
    engineering selection is not research selection.
-2. Extend direct catalog/policy tools with versioned knowledge retrieval and n8n
-   orchestration. Sessions, local AI and takeover are implemented in the chat slice.
+2. Optional vector retrieval and an n8n-run engine now exist for web chat (D031).
+   Sessions, local AI and takeover are implemented in the chat slice.
 3. Done under D026: cart, fresh quote, explicit COD confirmation, transactional
    orders, seller statuses and private storefront tracking ([orders](orders.md)).
 4. Done under D027: chatbot order status lookup reusing the same ownership check

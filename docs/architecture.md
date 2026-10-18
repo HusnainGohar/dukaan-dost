@@ -61,11 +61,18 @@ Private anonymous tab capability -> scoped persistent web conversation/turn UUID
   -> local Qwen structured reply -> persisted evidence/model/prompt metadata
   -> final takeover/cancellation check -> web chat
 Seller takeover -> cancel unfinished web turns -> authenticated manual web reply
-Later: vector RAG / n8n agent; WhatsApp -> shared assistant -> WhatsApp outbox
+Optional (D031): CHAT_RETRIEVAL=vector -> pgvector/SQLite candidates feed the planner
+Optional (D031): CHAT_ENGINE=n8n -> backend signs state -> n8n webhook
+  -> backend step endpoint (begin/plan/answer) <-> n8n relays Ollama calls
+  -> signed result verified for this turn -> persisted by the backend
+Later: WhatsApp -> shared assistant -> WhatsApp outbox
 ```
 
 Customer sessions, chat endpoints, direct AI read tools and seller replies are
-implemented; vector RAG and n8n agent orchestration are not. Web chat uses a
+implemented. Vector retrieval and the n8n relay engine are optional and off by
+default. In both, n8n and the embeddings only influence which candidates and
+model calls happen; the backend still validates IDs, reloads live prices and
+stock, and owns persistence. Web chat uses a
 24-hour capability, not the development seller token or verified customer identity.
 Storefront COD orders and private tracking (order number plus checkout mobile
 number, not an enumerable order ID) are implemented under D026; chat cannot read
@@ -127,9 +134,11 @@ have a store/channel uniqueness constraint in preparation for intake deduplicati
 Actual intake and the basic text worker use these constraints. The web assistant
 loads the last eight messages explicitly; storing history is not unlimited model memory.
 
-Future migrations add multi-number mappings, knowledge chunks, tool audit
+Future migrations add multi-number mappings, tool audit
 and media. Migration `0006_orders` adds orders, order items and status events;
 `0007_lookup_failures` adds the shared hashed lookup-failure limiter table;
+`0008_knowledge_chunks` adds the optional store-scoped embedding index (pgvector
+`vector` on PostgreSQL, JSON text on SQLite);
 carts stay client-side and quotes are computed per request, not stored.
 Avoid migrating unimplemented commercial schemas prematurely. See [catalog module](modules/catalog-api.md).
 
@@ -140,6 +149,7 @@ that violate constraints roll back completely. COD order placement decrements
 stock with conditional updates in one transaction and is idempotent per request
 ID; this is verified on SQLite and a local PostgreSQL 17/pgvector test server,
 including concurrent duplicate submissions ([orders](modules/orders.md)).
-Production seller authentication, TLS, tenant provisioning, n8n model orchestration
+Production seller authentication, TLS, tenant provisioning, production n8n hosting
 and retention automation remain future work. Local SQLite does not prove
-PostgreSQL locking, pgvector retrieval, or cross-process reliability.
+PostgreSQL locking or cross-process reliability; pgvector retrieval is tested on
+the local PostgreSQL 17/pgvector server.

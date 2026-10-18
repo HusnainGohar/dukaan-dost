@@ -1,11 +1,12 @@
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Reserved keys in .env are blank until configured; blank means "use the default".
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
     app_env: str = "development"
     database_url: str = "sqlite:///./dukaan.db"
@@ -17,6 +18,14 @@ class Settings(BaseSettings):
     chat_enabled: bool = False
     ollama_model: str = "qwen3:1.7b"
     chat_model_timeout: int = Field(default=180, ge=5, le=240)
+    chat_retrieval: Literal["menu", "vector"] = "menu"
+    chat_engine: Literal["backend", "n8n"] = "backend"
+    embedding_provider: Literal["ollama"] = "ollama"
+    embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_dimensions: int = Field(default=1024, ge=8, le=4096)
+    n8n_assistant_url: str = ""
+    n8n_assistant_secret: SecretStr = SecretStr("")
+    n8n_tool_key: SecretStr = SecretStr("")
     delivery_fee_minor: int = Field(default=25000, ge=0, le=10_000_000)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     whatsapp_enabled: bool = False
@@ -54,6 +63,19 @@ class Settings(BaseSettings):
             raise ValueError("Chat requires the local storefront outside production")
         if not self.ollama_model.strip() or len(self.ollama_model) > 100:
             raise ValueError("OLLAMA_MODEL must contain 1-100 characters")
+        if not self.embedding_model.strip() or len(self.embedding_model) > 100:
+            raise ValueError("EMBEDDING_MODEL must contain 1-100 characters")
+        if self.chat_engine == "n8n":
+            if not self.n8n_assistant_url.startswith(("http://", "https://")):
+                raise ValueError("N8N_ASSISTANT_URL must be an http(s) URL")
+            for name, secret in (
+                ("N8N_ASSISTANT_SECRET", self.n8n_assistant_secret),
+                ("N8N_TOOL_KEY", self.n8n_tool_key),
+            ):
+                if len(secret.get_secret_value()) < 32:
+                    raise ValueError(f"{name} must contain at least 32 characters")
+            if self.n8n_assistant_secret == self.n8n_tool_key:
+                raise ValueError("N8N_ASSISTANT_SECRET and N8N_TOOL_KEY must differ")
         if self.whatsapp_reply_mode not in {"basic", "n8n"}:
             raise ValueError("WHATSAPP_REPLY_MODE must be basic or n8n")
         if not 1 <= len(self.whatsapp_basic_reply.strip()) <= 4096:

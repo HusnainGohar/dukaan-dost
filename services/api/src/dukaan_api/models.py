@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from sqlalchemy import (
@@ -13,12 +14,50 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    TypeDecorator,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import UserDefinedType
 
 from dukaan_api.db import Base
+
+
+class PgVector(UserDefinedType):
+    """Unsized pgvector column; rows of different models are filtered, never compared."""
+
+    cache_ok = True
+
+    def get_col_spec(self, **_kw) -> str:
+        return "vector"
+
+
+# Lets schema reflection (migration/model comparison) recognize pgvector columns.
+ischema_names.setdefault("vector", PgVector)
+
+
+class Embedding(TypeDecorator):
+    """pgvector on PostgreSQL, JSON text elsewhere; both use the '[x,y,...]' literal."""
+
+    impl = Text
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(PgVector())
+        return dialect.type_descriptor(Text())
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        return "[" + ",".join(repr(float(item)) for item in value) + "]"
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        return [float(item) for item in json.loads(value)]
 
 
 class Store(Base):
@@ -354,3 +393,27 @@ class LookupFailure(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     key_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[float] = mapped_column(Float)
+
+
+class KnowledgeChunk(Base):
+    """One embedded product or policy text per store, source and embedding model."""
+
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "store_id", "source_type", "source_id", "embedding_model", name="uq_knowledge_source"
+        ),
+        CheckConstraint("source_type IN ('product','policy')", name="ck_knowledge_source_type"),
+        Index("ix_knowledge_store_model", "store_id", "embedding_model"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    source_type: Mapped[str] = mapped_column(String(20))
+    source_id: Mapped[str] = mapped_column(String(64))
+    content_hash: Mapped[str] = mapped_column(String(64))
+    content: Mapped[str] = mapped_column(Text)
+    embedding_model: Mapped[str] = mapped_column(String(100))
+    dimensions: Mapped[int] = mapped_column(Integer)
+    embedding: Mapped[list[float]] = mapped_column(Embedding)
+    updated_at: Mapped[int] = mapped_column(Integer)

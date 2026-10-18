@@ -22,8 +22,9 @@ as a local checkpoint, not an externally verified release.
 
 Version 0.1 now implements verified webhook intake, durable connection-test
 replies and a real operational seller inbox with failure recovery. Real messaging
-is blocked on external Meta/HTTPS configuration. Retrieval and n8n AI connection
-follow basic real inbound/outbound verification; neither is claimed implemented.
+is blocked on external Meta business verification (D030). The web chat has
+optional vector retrieval and an optional n8n-run engine (D031); WhatsApp AI
+replies are not implemented.
 
 The website customer chatbot, courier integration, online payments, voice notes
 and commercial multi-shop onboarding are not part of the current foundation.

@@ -2,8 +2,15 @@
 
 Version 0.1 now implements the signed backend webhook, trusted account/number
 mapping, durable basic reply worker and seller inbox. These are locally tested,
-not a verified live connection. No AI workflow or embeddings exist yet. See the
+not a verified live connection. No WhatsApp AI workflow exists yet; the n8n
+assistant workflow and embeddings serve only the web chat (D031). See the
 [channel module](modules/whatsapp-channel.md) for contracts and limitations.
+
+**Status (17 October 2026, D030):** Meta restricts the test WhatsApp Business
+Account until business verification. Verification needs a genuine legal business
+name, address, website and matching documents, so live delivery is deferred out
+of Version 0.1. The saved access token expired on 15 October 2026; generate a new
+one after verification before retrying.
 
 ## External account actions
 

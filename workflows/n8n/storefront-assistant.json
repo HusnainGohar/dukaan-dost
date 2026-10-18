@@ -1,0 +1,174 @@
+{
+  "name": "Dukaan Dost 0.1 - Storefront assistant engine",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dukaan-assistant",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "turn",
+      "name": "Assistant turn",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "dukaan-assistant"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/assistant/n8n/step",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ state: $json.body.state }) }}",
+        "options": {"timeout": 60000}
+      },
+      "id": "begin",
+      "name": "Begin step",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"},
+          "conditions": [
+            {
+              "id": "begin-done",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": "",
+              "operator": {"type": "boolean", "operation": "true", "singleValue": true}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "begin-done",
+      "name": "Done after begin?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ollama) }}",
+        "options": {"timeout": 240000}
+      },
+      "id": "plan-model",
+      "name": "Plan with Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/assistant/n8n/step",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ state: $('Begin step').item.json.state, ollama_response: $json }) }}",
+        "options": {"timeout": 60000}
+      },
+      "id": "plan",
+      "name": "Plan step",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 120]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"},
+          "conditions": [
+            {
+              "id": "plan-done",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": "",
+              "operator": {"type": "boolean", "operation": "true", "singleValue": true}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "plan-done",
+      "name": "Done after plan?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1200, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ollama) }}",
+        "options": {"timeout": 240000}
+      },
+      "id": "answer-model",
+      "name": "Answer with Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/assistant/n8n/step",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ state: $('Plan step').item.json.state, ollama_response: $json }) }}",
+        "options": {"timeout": 60000}
+      },
+      "id": "answer",
+      "name": "Answer step",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1680, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ result: $json.result }) }}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Return signed result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1920, 0]
+    }
+  ],
+  "connections": {
+    "Assistant turn": {"main": [[{"node": "Begin step", "type": "main", "index": 0}]]},
+    "Begin step": {"main": [[{"node": "Done after begin?", "type": "main", "index": 0}]]},
+    "Done after begin?": {
+      "main": [
+        [{"node": "Return signed result", "type": "main", "index": 0}],
+        [{"node": "Plan with Ollama", "type": "main", "index": 0}]
+      ]
+    },
+    "Plan with Ollama": {"main": [[{"node": "Plan step", "type": "main", "index": 0}]]},
+    "Plan step": {"main": [[{"node": "Done after plan?", "type": "main", "index": 0}]]},
+    "Done after plan?": {
+      "main": [
+        [{"node": "Return signed result", "type": "main", "index": 0}],
+        [{"node": "Answer with Ollama", "type": "main", "index": 0}]
+      ]
+    },
+    "Answer with Ollama": {"main": [[{"node": "Answer step", "type": "main", "index": 0}]]},
+    "Answer step": {"main": [[{"node": "Return signed result", "type": "main", "index": 0}]]}
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "tags": []
+}

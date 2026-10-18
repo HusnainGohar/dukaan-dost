@@ -21,6 +21,7 @@ from starlette.exceptions import HTTPException
 from dukaan_api.assistant import Ollama
 from dukaan_api.config import Settings
 from dukaan_api.db import make_engine
+from dukaan_api.knowledge import OllamaEmbedder, Retriever
 from dukaan_api.models import (
     Conversation,
     Customer,
@@ -32,6 +33,7 @@ from dukaan_api.models import (
     WebTurn,
     WhatsAppJob,
 )
+from dukaan_api.n8n_engine import N8nEngine, step_router
 from dukaan_api.orders import Limiter
 from dukaan_api.orders import router as orders_router
 from dukaan_api.schemas import (
@@ -82,6 +84,9 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app = FastAPI(title="Dukaan Dost", version="0.1.0-dev", lifespan=lifespan)
     app.include_router(whatsapp_router(config, database))
     app.state.chat_model = Ollama(config)
+    app.state.chat_retrieval = (
+        Retriever(OllamaEmbedder(config)) if config.chat_retrieval == "vector" else None
+    )
     app.include_router(chat_router(config, database))
     app.add_middleware(
         CORSMiddleware,
@@ -164,6 +169,11 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(
         orders_router(config, database, authorized_store, storefront_store, app.state.order_limiter)
     )
+    if config.chat_engine == "n8n":
+        app.state.chat_n8n = N8nEngine(config)
+        app.include_router(
+            step_router(config, database, app.state.order_limiter, app.state.chat_retrieval)
+        )
 
     def product_for_store(db: Session, store_id: str, product_id: str) -> Product:
         product = db.scalar(
@@ -178,7 +188,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         db.execute(text("SELECT 1"))
         # Readiness checks migration presence as well as database connectivity.
         revision = db.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0007_lookup_failures":
+        if revision != "0008_knowledge_chunks":
             raise HTTPException(503, "MIGRATION_REQUIRED")
         vector = "not_applicable"
         if database.dialect.name == "postgresql":

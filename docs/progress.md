@@ -15,7 +15,101 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
-## PostgreSQL verification (17 October 2026, uncommitted)
+## Vector retrieval and n8n-run assistant (17 October 2026)
+
+Implemented D031, both opt-in; the defaults stay `CHAT_RETRIEVAL=menu` and
+`CHAT_ENGINE=backend`.
+
+- **Retrieval** ([knowledge.py](../services/api/src/dukaan_api/knowledge.py),
+  migration `0008_knowledge_chunks`):
+  - `OllamaEmbedder` calls `qwen3-embedding:0.6b` (1024 dimensions) and validates
+    the count, dimensions and finiteness of the vectors.
+  - Product chunks hold title, category, description, sizes and colours, never
+    price or stock. Policy chunks hold policy text.
+  - Sync is hash-based and runs before each search. It embeds outside the write
+    lock, then upserts and deletes stale chunks.
+  - Search uses pgvector cosine distance (`<=>`) on PostgreSQL and a Python
+    dot product on SQLite. The query is the last two customer messages, and it
+    returns the top 5 products and top 3 policies as planner candidates.
+- **Assistant stages** ([assistant.py](../services/api/src/dukaan_api/assistant.py)):
+  - `respond` is split into `begin`, `after_plan` and `finish`.
+  - `after_plan` rejects IDs outside the candidates (`MODEL_TOOL_SELECTION_INVALID`)
+    and reloads live rows before answering.
+  - The turn's `prompt_version` records the pipeline: for example,
+    `web-assistant-0.1.7+vector+n8n`.
+- **n8n engine** ([n8n_engine.py](../services/api/src/dukaan_api/n8n_engine.py),
+  [storefront-assistant.json](../workflows/n8n/storefront-assistant.json)):
+  - The backend posts HMAC-signed, expiring state to the n8n webhook (header-auth
+    secret).
+  - n8n relays it to `POST /api/assistant/n8n/step` and sends the
+    backend-built Ollama requests.
+  - The backend validates each model reply and returns a signed result.
+  - The backend accepts only a result for the same turn, and the step endpoint
+    only serves turns that are `processing`.
+  - The step endpoint does not exist in backend mode.
+
+Verified evidence:
+
+| Check | Result |
+|---|---|
+| New tests (`test_knowledge_n8n.py`, workflow contract, smoke harness) | 13 + 1 + 4 passed on SQLite; `test_knowledge_n8n.py` also on PostgreSQL 17.11 + pgvector 0.8.7, exercising the real `<=>` query |
+| Full API suite | 204 passed on SQLite and 204 on PostgreSQL 17.11 + pgvector 0.8.7, both after the two fixes below. Ruff check and format passed |
+| Real smoke, qwen3:1.7b, 9 cases (3 new paraphrases) | Vector: 9/9 routing, 6–39 s per case. Menu: 9/9, 2–17 s. Menu stays the default for 18 products. Reply language is not accepted: one reply came back in English and one exchange clause was garbled |
+| Real n8n 2.43.5 (Node 24.22.0, local) | Workflow imported and published. Webhook returned 403 for a missing or wrong key. Two real storefront chats (`CHAT_ENGINE=n8n`, `CHAT_RETRIEVAL=vector`) completed through n8n: a festive kurta question (40.5 s, live product evidence) and an exchange-policy question (8.5 s, policy evidence). n8n recorded both executions as successful. A forged step state returned 401 `N8N_STATE_INVALID` |
+
+Findings during the real run:
+
+- The first PostgreSQL full run had one failure: the WhatsApp duplicate-status
+  test, which passed when run alone. Cause: a test timing bug that predates this
+  work. Its two status posts were built separately with `int(time.time())`, so a
+  second boundary between them changed the event ID. The test now posts the same
+  payload twice.
+- The migration/model comparison warned that it could not recognise the reflected
+  `vector` type. The pgvector type is now registered for PostgreSQL reflection,
+  and those tests pass with SQLAlchemy warnings treated as errors.
+- The first n8n chat failed with `DATABASE_UNAVAILABLE` because I had run Alembic
+  from `services/api`. That migrated a new, empty `services/api/dukaan.db` instead
+  of the root database. That stray file was deleted. Always run the documented
+  root command `alembic -c services\api\alembic.ini upgrade head`. Only readiness
+  reports `MIGRATION_REQUIRED`; chat requests surface a missing table as a
+  database failure.
+- The native `isolated-vm` module failed to build in the npm install, so local
+  n8n ran with `N8N_EXPRESSION_ENGINE=legacy` (unisolated expressions; local
+  only, see D031).
+- The n8n instance, its credentials and the run secrets are in session storage
+  outside the repository. The exported workflow has no credentials and is inactive.
+
+Not established: Compose or Docker n8n, n8n against PostgreSQL, accepted reply
+language, retrieval quality on a larger catalog, and production n8n hosting.
+
+## WhatsApp blocker recheck (17 October 2026)
+
+Read-only recheck after the user signed in (D030):
+
+- WhatsApp Manager still shows the test WABA as **"Account restricted — Before
+  you can begin messaging, you will need to verify your business."** The test
+  number itself is Connected with High quality.
+- The Graph API rejected the saved access token: it **expired on 15 October 2026**
+  (OAuth 190/463). A new token is needed whenever delivery resumes.
+- The support case "Disabled or restricted asset" (opened 15 October) is still
+  active. The user approved and sent a follow-up asking for a test-account review,
+  whether verification is mandatory and the trigger. The automated reply again
+  declined human transfer, said a missing "Request Review" option can mean the
+  restriction is final, offered no individual-developer path, would not disclose
+  the trigger and pointed to developer support.
+- Developer support: the general error path says "incorrect help center"; the
+  "I am a developer" bug form lists WhatsApp Business API only under "Show all
+  products", and its Next button stays disabled because neither app has WhatsApp
+  as an associated product. Nothing was submitted.
+- Business verification shows "Eligible for verification". Its form needs a legal
+  business name, address, phone, email, website, a contact confirmation and
+  possibly documents. The user has no registered business documents, so it was
+  opened read-only and closed without entering anything.
+
+Outcome: real WhatsApp outbound delivery is deferred out of Version 0.1 as an
+external blocker; the storefront web chat is the working customer channel.
+
+## PostgreSQL verification (17 October 2026, published `825f5fc`)
 
 The user chose a portable PostgreSQL 17.11 server with pgvector 0.8.7 (built from
 source with Visual Studio C++ tools), outside the repository, on 127.0.0.1:55432
@@ -713,9 +807,9 @@ query refresh regressions. These fixes are not live channel evidence.
 | Gate | Exact missing dependency or action |
 |---|---|
 | Compose startup | Docker Desktop/Compose; not installed. The API itself is verified on local PostgreSQL 17.11 + pgvector 0.8.7 (D029) |
-| n8n import/execution | Running n8n instance; manually import/execute the readiness definition |
-| Basic real WhatsApp | Meta app/test sender, allowed verified recipient, private access token/app secret/verify token, sender/account IDs, supported Graph version and webhook-only public HTTPS ingress; adapter/worker code is ready for this check |
-| AI conversation / RAG | Basic real messaging verification, reviewed provider comparison, selected LLM/embedding config and credentials, ingestion/tool/workflow implementation |
+| n8n import/execution | Storefront assistant workflow imported and executed on local n8n 2.43.5 (D031, legacy expression engine). The Compose/Docker n8n path and the readiness definition are not executed |
+| Basic real WhatsApp | **Deferred out of 0.1 (D030).** Meta restricts the test WABA until business verification, which needs genuine registered business documents the user does not have; support offers no other route. The saved access token expired on 15 October 2026. Signed inbound intake was observed; adapter/worker code is ready |
+| AI conversation / RAG | Web chat with local Qwen, optional vector retrieval and an optional n8n engine is implemented and verified locally (D025–D031). Still needed: accepted reply-language review, retrieval evaluation on a larger catalog and a WhatsApp AI path (blocked by D030) |
 | Production access | Real seller authentication/authorization, TLS/private administration, privacy/retention/backup controls |
 | Release | Testing/full walkthrough, 0.1 approval and separate merge/tag authorization; required live acceptance/demo evidence. Current checkpoint commit/push is authorized, not release approval |
 

@@ -14,7 +14,13 @@ from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from dukaan_api.assistant import PROMPT_VERSION, AssistantFailure, respond
+from dukaan_api.assistant import (
+    PROMPT_VERSION,
+    AssistantFailure,
+    pipeline_label,
+    recent_history,
+    respond,
+)
 from dukaan_api.config import Settings
 from dukaan_api.models import Conversation, Customer, Message, Store, WebSession, WebTurn
 from dukaan_api.schemas import Envelope, InputModel
@@ -68,6 +74,7 @@ class ChatView(InputModel):
 def router(config: Settings, engine: Engine) -> APIRouter:
     routes = APIRouter(prefix="/api/shop/chat")
     capacity = BoundedSemaphore(1)
+    label = pipeline_label(config)
     Token = Annotated[str | None, Header(alias="X-Chat-Token", max_length=100)]
 
     def enabled():
@@ -247,7 +254,7 @@ def router(config: Settings, engine: Engine) -> APIRouter:
                         return ok(request, view(db, session))
                     turn.state, turn.error_code = "processing", None
                     turn.model_name = config.ollama_model
-                    turn.prompt_version = PROMPT_VERSION
+                    turn.prompt_version = label
                 else:
                     unfinished = db.scalar(
                         select(WebTurn.id)
@@ -291,7 +298,7 @@ def router(config: Settings, engine: Engine) -> APIRouter:
                         state="processing",
                         evidence_json="[]",
                         model_name=config.ollama_model,
-                        prompt_version=PROMPT_VERSION,
+                        prompt_version=label,
                     )
                     db.add(turn)
                 inbound_id, turn_id = inbound.id, turn.id
@@ -302,31 +309,25 @@ def router(config: Settings, engine: Engine) -> APIRouter:
                 db.commit()
                 if human:
                     return ok(request, view(db, session))
-                history_rows = db.scalars(
-                    select(Message)
-                    .where(
-                        Message.conversation_id == conversation_id,
-                        Message.store_id == store_id,
-                    )
-                    .order_by(Message.received_at.desc(), Message.id.desc())
-                    .limit(8)
-                ).all()
-                history = [
-                    {"role": "user" if m.direction == "inbound" else "assistant", "content": m.text}
-                    for m in reversed(history_rows)
-                ]
+                history = recent_history(db, conversation_id, store_id)
             failure = None
             client = request.client.host if request.client else "unknown"
             try:
-                with Session(engine) as db:
-                    reply, evidence, handover = respond(
-                        db,
-                        store_id,
-                        history,
-                        request.app.state.chat_model,
-                        request.app.state.order_limiter,
-                        f"ip:{client}",
+                if config.chat_engine == "n8n":
+                    reply, evidence, handover = request.app.state.chat_n8n.run(
+                        turn_id, store_id, conversation_id, f"ip:{client}"
                     )
+                else:
+                    with Session(engine) as db:
+                        reply, evidence, handover = respond(
+                            db,
+                            store_id,
+                            history,
+                            request.app.state.chat_model,
+                            request.app.state.order_limiter,
+                            f"ip:{client}",
+                            request.app.state.chat_retrieval,
+                        )
             except AssistantFailure as exc:
                 failure = exc.code
                 logger.warning(

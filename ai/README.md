@@ -19,9 +19,14 @@ package when introduced; do not duplicate backend business rules in n8n or scrip
 Before research model selection, review the draft development cases and compare Roman
 Urdu understanding, valid tool calls, retrieval quality, latency and actual cost.
 Record model identifiers, embedding dimensions and prompt versions. Query and
-document embeddings must use the same compatible model/index version. No embedding
-index, pgvector retrieval or n8n agent is implemented. Current policy/product
-lookup is direct and server-scoped; generated replies can still hallucinate.
+document embeddings must use the same compatible model/index version. Optional
+vector retrieval (D031, `CHAT_RETRIEVAL=vector`) embeds with
+`qwen3-embedding:0.6b` (1024 dimensions) and stores chunks per embedding model,
+so changing the model never mixes indexes. The optional n8n engine
+(`CHAT_ENGINE=n8n`) runs the same prompts and schemas; n8n only relays.
+Turns record the pipeline in `prompt_version` (for example `+vector+n8n`). The
+default is still direct, server-scoped lookup, and generated replies can still
+hallucinate.
 
 Required agent rules:
 

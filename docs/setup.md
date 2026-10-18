@@ -90,8 +90,11 @@ not_applicable`, never a fake pgvector success.
 `isolation-store` has one intentionally separate test product. Fixtures are
 synthetic and prices are integer minor units: `249950` = PKR 2,499.50.
 The seed command is idempotent and preserves edits; it is not a reset command.
-Run `alembic upgrade head` on existing databases before restarting the API.
-Head `0007_lookup_failures` adds the shared hashed tracking-failure table;
+Run `alembic upgrade head` on existing databases before restarting the API, from the
+repository root with `-c services\api\alembic.ini` (the SQLite URL is relative;
+running from `services\api` migrates a different, empty file).
+Head `0008_knowledge_chunks` adds the optional vector knowledge index;
+`0007_lookup_failures` adds the shared hashed tracking-failure table;
 `0006_orders` adds order tables and includes default-only upgrades for the
 Rang Clothing shop name and six sample policies (COD text updated again in 0006). Custom names/text stay unchanged. Migrated policy
 content increments its source version; fresh seed content starts at version 1.
@@ -184,6 +187,47 @@ Compose explicitly disables chat: its container loopback cannot access host
 Ollama. Use the host API path above; do not expose Ollama or enable Docker chat
 without implementing an explicit supported network configuration. See the
 [chatbot guide](modules/storefront-chat.md) for limits, cancellation and privacy.
+
+### Optional vector retrieval (D031)
+
+```powershell
+ollama pull qwen3-embedding:0.6b
+$env:CHAT_RETRIEVAL = "vector"   # default: menu
+```
+
+Restart the API with the chat settings above. The first chat embeds the catalog
+and policies into `knowledge_chunks`; later chats only embed changed text.
+`EMBEDDING_MODEL`/`EMBEDDING_DIMENSIONS` must match (default
+`qwen3-embedding:0.6b`/1024). Changing the model creates a separate index.
+
+### Optional n8n-run assistant (D031)
+
+The workflow [storefront-assistant.json](../workflows/n8n/storefront-assistant.json)
+relays backend-signed steps to Ollama. Local n8n 2.43.5 needs Node 24 or newer.
+Verified locally with a portable Node 24.22.0 and `npm install n8n` outside the
+repository; Docker n8n is the supported deployment path but is not yet verified.
+
+1. Generate two different random values of at least 32 characters, for example
+   `.\.venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   Keep them out of Git and chat. The webhook secret is shared with n8n; the tool
+   key is the backend's private HMAC signing key and is never given to n8n.
+2. In n8n, create a **Header Auth** credential with header name
+   `X-Dukaan-Assistant-Key` and the webhook secret as its value.
+3. Import the workflow, attach that credential to its "Assistant turn" Webhook
+   node and publish (activate) it. See the [workflow guide](../workflows/n8n/README.md)
+   for CLI import.
+4. Start the API with:
+
+```powershell
+$env:CHAT_ENGINE = "n8n"
+$env:N8N_ASSISTANT_URL = "http://127.0.0.1:5678/webhook/dukaan-assistant"
+$env:N8N_ASSISTANT_SECRET = "<webhook secret>"
+$env:N8N_TOOL_KEY = "<tool key>"
+```
+
+Set these in the API process or the ignored `.env`, never in committed files.
+A missing or wrong webhook key gets 403 from n8n; a stopped n8n gives
+`N8N_UNAVAILABLE`. Keep n8n, the API and Ollama on loopback.
 
 ## Upgrade the approved 0.0 checkout to 0.1 development
 

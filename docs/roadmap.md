@@ -68,8 +68,10 @@ Stay on `version/0.1`; this is not approval to merge or create another branch.
 - [x] Product-oriented storefront/seller/chat copy and approved Rang Clothing
   sample name, with default-only versioned policy upgrades and explicit preview,
   AI, access and unavailable-commerce disclosures.
-- [ ] Complete reviewed Roman Urdu evaluation, vector RAG and n8n assistant integration;
-  local engineering model selection is not a research comparison.
+- [x] Optional vector retrieval (`qwen3-embedding:0.6b`, pgvector) and the optional
+  n8n-run assistant engine with signed steps (D031); real n8n 2.43.5 run locally.
+- [ ] Complete reviewed Roman Urdu evaluation; local engineering model selection is
+  not a research comparison.
 - [x] Local client cart, server-priced quote with flat delivery fee, explicit COD
   acceptance, idempotent stock-safe order placement and seller order screen with
   confirm/ship/deliver/cancel (cancellation restocks) under D026.
@@ -95,6 +97,8 @@ the storefront is the customer development interface.
 
 - [x] Create `version/0.1` from the approved checkpoint on `main`.
 - [ ] Verify real WhatsApp messaging before accepting that channel (not a web AI prerequisite).
+  Deferred out of 0.1 under D030: Meta requires business verification, which
+  needs genuine registered business documents.
 - [x] Signed webhook, trusted receiving-number/account mapping, durable intake and deduplication (locally tested).
 - [x] Separate delivery events, persisted history and leased global worker serialization (locally tested).
 - [x] Basic Roman Urdu connection-test reply, 24-hour free-form window block and bounded delivery retries.
@@ -104,10 +108,13 @@ the storefront is the customer development interface.
   retained in progress only, not current product functionality.
 - [x] 72 API/repository checks and seven browser checks, migration/model consistency and production UI build.
 - [ ] Review development cases and compare LLM/embedding candidates.
-- [x] Repeatable six-case real local assistant smoke runner with model/source
-  provenance, explicit route failures and pending manual language/factual review.
-- [ ] Versioned store-scoped pgvector ingestion and retrieval.
-- [ ] n8n agent with catalog, variant, knowledge and handover tools.
+- [x] Repeatable real local assistant smoke runner (nine cases, menu or vector
+  retrieval) with model/source provenance, explicit route failures and pending
+  manual language/factual review.
+- [x] Store-scoped pgvector ingestion and retrieval, keyed by embedding model and
+  content hash (D031). Source-version staging is not implemented.
+- [x] n8n engine for web chat, relaying backend-owned catalog, variant, knowledge,
+  order and handover steps (D031). Not yet wired to WhatsApp.
 - [ ] Accept Roman Urdu responses/language switching on reviewed cases; local
   prompts, explicit clarification and web human path are implemented, not benchmarked.
 - [x] Durable text-reply/outbox jobs, bounded retry and recovery; accepted/send/delivery states distinguished.
