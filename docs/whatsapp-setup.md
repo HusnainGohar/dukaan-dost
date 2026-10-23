@@ -12,6 +12,14 @@ name, address, website and matching documents, so live delivery is deferred out
 of Version 0.1. The saved access token expired on 15 October 2026; generate a new
 one after verification before retrying.
 
+**Rechecked 23 October 2026:** the restriction remains. Account-specific Support
+Home lists messaging/replies/adding numbers as blocked and offers only business
+verification, not Request Review. The existing support case is now in Resolved;
+Meta's AI assistant reports automatic closure, not restored access. Security
+Centre shows the verification draft as **Pending submission**, not approved.
+Developer support could not be loaded. No message or token test was performed;
+see [progress](progress.md) for the exact evidence and limitations.
+
 ## External account actions
 
 1. Create/configure a Meta developer app with the WhatsApp Business Platform

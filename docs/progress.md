@@ -15,6 +15,33 @@ only for the current version branch; Git history and upstream status are the
 publication record. No release tag or hosted repository creation is authorized.
 External checks remain release blockers; checkpoint publication does not waive them.
 
+## WhatsApp blocker recheck (23 October 2026)
+
+Read-only recheck after the user signed in:
+
+- WhatsApp Manager still shows **Account restricted** and says business
+  verification is required before messaging.
+- The account-specific Business Support Home lists **Duration: Permanent**,
+  with starting conversations, replying to customers and adding phone numbers
+  blocked. Its only recovery action is **Start Verification**; no Request Review
+  button is shown. This duration label does not establish that verification
+  cannot restore access.
+- The existing restricted-asset support case now appears under **Resolved**,
+  last updated 19 October. Opening its details brought up Meta's AI assistant,
+  which reported that the case was automatically closed. This is not evidence
+  of a human review or restored messaging access.
+- Security Centre shows the verification draft started on 17 October as
+  **Pending submission**, with a Continue button. No verification approval is
+  shown. Attempting to open the draft timed out; no details were entered or
+  submitted.
+- The developer-support page failed to load on two attempts, so that route
+  could not be re-evaluated.
+
+Outcome: D030 remains in effect; no new working recovery route was verified.
+No WhatsApp message was sent, no token was generated or tested, and no local
+channel configuration was changed. The last verified token status remains
+expired on 15 October; this recheck does not establish current API authorization.
+
 ## Vector retrieval and n8n-run assistant (17 October 2026)
 
 Implemented D031, both opt-in; the defaults stay `CHAT_RETRIEVAL=menu` and

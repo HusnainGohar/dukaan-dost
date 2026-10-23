@@ -11,6 +11,11 @@ and recovery APIs. WhatsApp has no AI replies: the web chat's optional
 embeddings and n8n engine (D031) are not wired to this channel.
 Basic text explicitly identifies itself as a connection test.
 
+Rechecked on 23 October 2026: Meta still blocks both starting conversations and
+replying; no Request Review action is shown. The support case has been closed
+without restored access, and business verification remains pending submission.
+No new live messaging test was performed; see [progress](../progress.md).
+
 Development now targets the storefront chatbot and shared backend assistant
 (planned, not implemented). D024 removes the offline simulator. This real adapter,
 worker and delivery tests remain for later WhatsApp integration and separate
